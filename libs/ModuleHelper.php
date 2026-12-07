@@ -145,21 +145,45 @@ trait VMGModuleHelper
         }
         IPS_SetVariableProfileIcon($name, $icon);
         if ($associations != []) {
-            $profile = IPS_GetVariableProfile($name);
-            foreach ($profile['Associations'] as $old) {
-                $found = false;
-                foreach ($associations as $a) {
-                    if ($a['Value'] == $old['Value']) {
-                        $found = true;
-                        break;
+            // Wert passend zum Profiltyp umwandeln (Symcon verlangt bool/int/float)
+            $cast = function ($value) use ($type) {
+                switch ($type) {
+                    case VARIABLETYPE_BOOLEAN:
+                        return (bool) $value;
+                    case VARIABLETYPE_INTEGER:
+                        return (int) $value;
+                    default:
+                        return (float) $value;
+                }
+            };
+            $wanted = [];
+            foreach ($associations as $a) {
+                if (is_array($a) == false || array_key_exists('Value', $a) == false) {
+                    continue;
+                }
+                $wanted[] = $a;
+            }
+            // nicht mehr benötigte Assoziationen entfernen (bei Boolean-Profilen lässt Symcon das nicht zu, dort werden beide Werte immer neu gesetzt)
+            if ($type != VARIABLETYPE_BOOLEAN) {
+                $profile = IPS_GetVariableProfile($name);
+                foreach ($profile['Associations'] ?? [] as $old) {
+                    if (array_key_exists('Value', $old) == false) {
+                        continue;
+                    }
+                    $found = false;
+                    foreach ($wanted as $a) {
+                        if ($cast($a['Value']) == $old['Value']) {
+                            $found = true;
+                            break;
+                        }
+                    }
+                    if ($found == false) {
+                        @IPS_SetVariableProfileAssociation($name, $old['Value'], '', '', -1);
                     }
                 }
-                if ($found == false) {
-                    IPS_SetVariableProfileAssociation($name, $old['Value'], '', '', -1);
-                }
             }
-            foreach ($associations as $a) {
-                IPS_SetVariableProfileAssociation($name, $a['Value'], $this->Translate($a['Name']), $a['Icon'] ?? '', $a['Color'] ?? -1);
+            foreach ($wanted as $a) {
+                IPS_SetVariableProfileAssociation($name, $cast($a['Value']), $this->Translate((string) ($a['Name'] ?? '')), (string) ($a['Icon'] ?? ''), (int) ($a['Color'] ?? -1));
             }
         }
     }
