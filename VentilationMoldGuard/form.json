@@ -3,17 +3,17 @@
         {
             "type": "CheckBox",
             "name": "module_disable",
-            "caption": "Disable instance"
+            "caption": "Instanz deaktivieren"
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Measured values",
+            "caption": "Messwerte",
             "expanded": true,
             "items": [
                 {
                     "type": "SelectVariable",
                     "name": "indoor_temp_varID",
-                    "caption": "Indoor temperature",
+                    "caption": "Raumtemperatur (innen)",
                     "validVariableTypes": [
                         2
                     ],
@@ -22,7 +22,7 @@
                 {
                     "type": "SelectVariable",
                     "name": "indoor_hum_varID",
-                    "caption": "Indoor humidity",
+                    "caption": "Relative Luftfeuchte (innen)",
                     "validVariableTypes": [
                         1,
                         2
@@ -32,7 +32,7 @@
                 {
                     "type": "SelectVariable",
                     "name": "outside_temp_varID",
-                    "caption": "Outside temperature",
+                    "caption": "Außentemperatur",
                     "validVariableTypes": [
                         2
                     ],
@@ -41,7 +41,7 @@
                 {
                     "type": "SelectVariable",
                     "name": "outside_hum_varID",
-                    "caption": "Outside humidity",
+                    "caption": "Relative Luftfeuchte (außen)",
                     "validVariableTypes": [
                         1,
                         2
@@ -51,7 +51,7 @@
                 {
                     "type": "SelectVariable",
                     "name": "air_pressure_varID",
-                    "caption": "Air pressure (optional, hPa)",
+                    "caption": "Luftdruck (optional, hPa)",
                     "validVariableTypes": [
                         2
                     ],
@@ -60,12 +60,12 @@
                 {
                     "type": "CheckBox",
                     "name": "air_pressure_sealevel",
-                    "caption": "Air pressure variable is reduced to sea level (QNH, e.g. weather service) - convert with altitude"
+                    "caption": "Luftdruck-Variable ist auf Meereshöhe reduziert (QNH, z. B. Wetterdienst) - mit Höhe umrechnen"
                 },
                 {
                     "type": "NumberSpinner",
                     "name": "altitude",
-                    "caption": "Altitude above sea level (used without air pressure sensor)",
+                    "caption": "Höhe über NN (wird ohne Luftdrucksensor verwendet)",
                     "digits": 0,
                     "minimum": -500,
                     "maximum": 5000,
@@ -74,7 +74,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "update_interval",
-                    "caption": "Recalculation interval",
+                    "caption": "Berechnungsintervall",
                     "digits": 0,
                     "minimum": 1,
                     "maximum": 60,
@@ -83,7 +83,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "sensor_timeout",
-                    "caption": "Sensor failure if no update for (0 = off)",
+                    "caption": "Sensorausfall, wenn keine Aktualisierung seit (0 = aus)",
                     "digits": 0,
                     "minimum": 0,
                     "maximum": 1440,
@@ -93,37 +93,37 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Mold protection (wall surface, TF60/TF70/TF80)",
+            "caption": "Schimmelschutz (Wandoberfläche, TF60/TF70/TF80)",
             "expanded": false,
             "items": [
                 {
                     "type": "CheckBox",
                     "name": "with_mold_protection",
-                    "caption": "Calculate wall surface temperature and risk of mold"
+                    "caption": "Wandoberflächentemperatur und Schimmelrisiko berechnen"
                 },
                 {
                     "type": "Select",
                     "name": "wall_mode",
-                    "caption": "Wall model",
+                    "caption": "Wandmodell",
                     "options": [
                         {
-                            "caption": "U-value of the outer wall",
+                            "caption": "U-Wert der Außenwand",
                             "value": 0
                         },
                         {
-                            "caption": "Thermal resistance RT of the outer wall",
+                            "caption": "Wärmedurchgangswiderstand RT der Außenwand",
                             "value": 1
                         },
                         {
-                            "caption": "Temperature factor fRsi",
+                            "caption": "Temperaturfaktor fRsi",
                             "value": 2
                         },
                         {
-                            "caption": "Measured wall surface temperature (sensor)",
+                            "caption": "Gemessene Wandoberflächentemperatur (Sensor)",
                             "value": 3
                         },
                         {
-                            "caption": "Measurement (calibration with thermometer)",
+                            "caption": "Messung (Kalibrierung mit Thermometer)",
                             "value": 4
                         }
                     ],
@@ -133,7 +133,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "wall_u_value",
-                    "caption": "U-value of the outer wall",
+                    "caption": "U-Wert der Außenwand",
                     "digits": 2,
                     "minimum": 0,
                     "maximum": 5,
@@ -142,7 +142,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "thermal_resistance",
-                    "caption": "Thermal resistance RT of the outer wall (incl. Rsi and Rse)",
+                    "caption": "Wärmedurchgangswiderstand RT der Außenwand (inkl. Rsi und Rse)",
                     "digits": 3,
                     "minimum": 0,
                     "maximum": 20,
@@ -151,7 +151,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "wall_frsi",
-                    "caption": "Temperature factor fRsi",
+                    "caption": "Temperaturfaktor fRsi",
                     "digits": 2,
                     "minimum": 0,
                     "maximum": 1
@@ -159,7 +159,7 @@
                 {
                     "type": "SelectVariable",
                     "name": "wall_temp_varID",
-                    "caption": "Wall surface temperature (sensor)",
+                    "caption": "Wandoberflächentemperatur (Sensor)",
                     "validVariableTypes": [
                         2
                     ],
@@ -168,14 +168,14 @@
                 {
                     "type": "Select",
                     "name": "calib_spot",
-                    "caption": "Measuring spot of the thermometer measurement",
+                    "caption": "Messstelle der Thermometer-Messung",
                     "options": [
                         {
-                            "caption": "Free wall surface",
+                            "caption": "Freie Wandfläche",
                             "value": 0
                         },
                         {
-                            "caption": "Outer corner / critical spot",
+                            "caption": "Außenecke / kritische Stelle",
                             "value": 1
                         }
                     ],
@@ -184,26 +184,26 @@
                 {
                     "type": "Select",
                     "name": "wall_situation",
-                    "caption": "Situation in front of the wall",
+                    "caption": "Situation vor der Wand",
                     "options": [
                         {
-                            "caption": "Free wall surface (Rsi 0.13)",
+                            "caption": "Freie Wandfläche (Rsi 0,13)",
                             "value": 0
                         },
                         {
-                            "caption": "Standard for mold check, outer corner, curtain (Rsi 0.25, DIN 4108-2)",
+                            "caption": "Standard Schimmelnachweis, Außenecke, Vorhang (Rsi 0,25, DIN 4108-2)",
                             "value": 1
                         },
                         {
-                            "caption": "Free-standing cupboard/furniture in front of the wall (Rsi 0.50, DIN 4108-8)",
+                            "caption": "Freistehender Schrank/Möbel vor der Wand (Rsi 0,50, DIN 4108-8)",
                             "value": 2
                         },
                         {
-                            "caption": "Built-in cupboard directly at the wall (Rsi 1.00, DIN 4108-8)",
+                            "caption": "Einbauschrank direkt an der Wand (Rsi 1,00, DIN 4108-8)",
                             "value": 3
                         },
                         {
-                            "caption": "Custom Rsi",
+                            "caption": "Eigener Rsi-Wert",
                             "value": 4
                         }
                     ],
@@ -213,7 +213,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "wall_rsi",
-                    "caption": "Custom internal surface resistance Rsi",
+                    "caption": "Eigener Wärmeübergangswiderstand innen Rsi",
                     "digits": 2,
                     "minimum": 0.04,
                     "maximum": 2,
@@ -221,12 +221,12 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Tip: create one instance per critical wall area (e.g. free wall and behind the wardrobe) to monitor both."
+                    "caption": "Tipp: Pro kritischer Wandstelle eine eigene Instanz anlegen (z. B. freie Wand und hinter dem Kleiderschrank), um beide zu überwachen."
                 },
                 {
                     "type": "NumberSpinner",
                     "name": "outside_temp_smoothing",
-                    "caption": "Smoothing of outside temperature for the wall model (thermal inertia, 0 = off)",
+                    "caption": "Glättung der Außentemperatur für das Wandmodell (Trägheit der Wand, 0 = aus)",
                     "digits": 1,
                     "minimum": 0,
                     "maximum": 72,
@@ -235,7 +235,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "mold_warn_humidity",
-                    "caption": "Surface humidity for risk level \"Elevated\"",
+                    "caption": "Oberflächenfeuchte für Risikostufe \"Erhöht\"",
                     "digits": 1,
                     "minimum": 50,
                     "maximum": 99,
@@ -244,7 +244,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "mold_alarm_humidity",
-                    "caption": "Surface humidity for risk level \"High\" (mold limit)",
+                    "caption": "Oberflächenfeuchte für Risikostufe \"Hoch\" (Schimmelgrenze)",
                     "digits": 1,
                     "minimum": 50,
                     "maximum": 99,
@@ -253,7 +253,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "critical_hours_limit",
-                    "caption": "Notify if surface humidity is above the mold limit for (within 24 h, 0 = off)",
+                    "caption": "Benachrichtigen, wenn Oberflächenfeuchte über Schimmelgrenze für (innerhalb 24 h, 0 = aus)",
                     "digits": 1,
                     "minimum": 0,
                     "maximum": 24,
@@ -262,7 +262,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "critical_days_limit",
-                    "caption": "Long-term warning from number of days with critical duration (within 7 days, 0 = off)",
+                    "caption": "Langzeitwarnung ab Anzahl Tage mit kritischer Dauer (innerhalb 7 Tagen, 0 = aus)",
                     "digits": 0,
                     "minimum": 0,
                     "maximum": 7
@@ -270,26 +270,26 @@
                 {
                     "type": "Select",
                     "name": "mold_notify_level",
-                    "caption": "Notify from risk level",
+                    "caption": "Benachrichtigen ab Risikostufe",
                     "options": [
                         {
-                            "caption": "never",
+                            "caption": "nie",
                             "value": 0
                         },
                         {
-                            "caption": "Low",
+                            "caption": "Gering",
                             "value": 1
                         },
                         {
-                            "caption": "Elevated",
+                            "caption": "Erhöht",
                             "value": 2
                         },
                         {
-                            "caption": "High",
+                            "caption": "Hoch",
                             "value": 3
                         },
                         {
-                            "caption": "Condensation",
+                            "caption": "Tauwasser",
                             "value": 4
                         }
                     ],
@@ -297,29 +297,29 @@
                 },
                 {
                     "type": "Label",
-                    "caption": "Without U-value: choose wall model \"Measurement\" and take over a thermometer measurement in the action area (wall calibration)."
+                    "caption": "Ohne U-Wert: Wandmodell \"Messung\" wählen und im Aktionsbereich eine Thermometer-Messung übernehmen (Wand-Kalibrierung)."
                 }
             ]
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Humidity and ventilation advice",
+            "caption": "Luftfeuchte und Lüftungsempfehlung",
             "expanded": false,
             "items": [
                 {
                     "type": "CheckBox",
                     "name": "with_calculations",
-                    "caption": "Create variables for dewpoint, absolute and specific humidity"
+                    "caption": "Variablen für Taupunkt, absolute und spezifische Feuchte anlegen"
                 },
                 {
                     "type": "CheckBox",
                     "name": "with_reduce_humidity",
-                    "caption": "Provide information for \"Reduce humidity possible\""
+                    "caption": "Variable \"Entfeuchten durch Lüften möglich\" bereitstellen"
                 },
                 {
                     "type": "NumberSpinner",
                     "name": "reduce_humidity_hysteresis",
-                    "caption": "Hysteresis for \"Reduce humidity possible\"",
+                    "caption": "Hysterese für \"Entfeuchten durch Lüften möglich\"",
                     "digits": 2,
                     "minimum": 0,
                     "maximum": 5,
@@ -328,31 +328,31 @@
                 {
                     "type": "CheckBox",
                     "name": "with_advice",
-                    "caption": "Provide ventilation advice"
+                    "caption": "Lüftungsempfehlung bereitstellen"
                 },
                 {
                     "type": "Select",
                     "name": "room_type",
-                    "caption": "Room type",
+                    "caption": "Raumtyp",
                     "options": [
                         {
-                            "caption": "Living room / kitchen (max. 60 %)",
+                            "caption": "Wohnraum / Küche (max. 60 %)",
                             "value": 0
                         },
                         {
-                            "caption": "Bedroom (max. 55 %)",
+                            "caption": "Schlafzimmer (max. 55 %)",
                             "value": 1
                         },
                         {
-                            "caption": "Bathroom (max. 70 %)",
+                            "caption": "Bad (max. 70 %)",
                             "value": 2
                         },
                         {
-                            "caption": "Cellar (max. 65 %)",
+                            "caption": "Keller (max. 65 %)",
                             "value": 3
                         },
                         {
-                            "caption": "Custom",
+                            "caption": "Benutzerdefiniert",
                             "value": 4
                         }
                     ],
@@ -362,7 +362,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "indoor_hum_max",
-                    "caption": "Maximum desired indoor humidity",
+                    "caption": "Maximal gewünschte Raumluftfeuchte",
                     "digits": 0,
                     "minimum": 30,
                     "maximum": 90,
@@ -371,7 +371,7 @@
                 {
                     "type": "CheckBox",
                     "name": "with_peak_detection",
-                    "caption": "Detect humidity peaks (shower, cooking, laundry)"
+                    "caption": "Feuchtespitzen erkennen (Duschen, Kochen, Wäsche)"
                 },
                 {
                     "type": "RowLayout",
@@ -379,7 +379,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "peak_rise",
-                            "caption": "Rise of humidity by at least",
+                            "caption": "Anstieg der Raumfeuchte um mindestens",
                             "digits": 1,
                             "minimum": 2,
                             "maximum": 50,
@@ -388,7 +388,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "peak_window",
-                            "caption": "within",
+                            "caption": "innerhalb von",
                             "digits": 0,
                             "minimum": 1,
                             "maximum": 60,
@@ -400,13 +400,13 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Ventilation heat loss (energy)",
+            "caption": "Lüftungswärmeverlust (Energie)",
             "expanded": false,
             "items": [
                 {
                     "type": "CheckBox",
                     "name": "with_energy",
-                    "caption": "Calculate ventilation heat loss"
+                    "caption": "Lüftungswärmeverlust berechnen"
                 },
                 {
                     "type": "RowLayout",
@@ -414,7 +414,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "room_area",
-                            "caption": "Room area",
+                            "caption": "Raumfläche",
                             "digits": 1,
                             "minimum": 0,
                             "maximum": 500,
@@ -423,7 +423,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "room_height",
-                            "caption": "Room height",
+                            "caption": "Raumhöhe",
                             "digits": 2,
                             "minimum": 1.5,
                             "maximum": 6,
@@ -434,7 +434,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "ach_tilt",
-                    "caption": "Air change rate with tilted window",
+                    "caption": "Luftwechselrate bei gekipptem Fenster",
                     "digits": 1,
                     "minimum": 0,
                     "maximum": 50,
@@ -443,7 +443,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "ach_open",
-                    "caption": "Air change rate with open window",
+                    "caption": "Luftwechselrate bei geöffnetem Fenster",
                     "digits": 1,
                     "minimum": 0,
                     "maximum": 100,
@@ -453,7 +453,7 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Condition for open window detection",
+            "caption": "Bedingung zur Erkennung eines offenen Fensters",
             "expanded": false,
             "items": [
                 {
@@ -465,7 +465,7 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Condition for tilt window detection",
+            "caption": "Bedingung zur Erkennung eines gekippten Fensters",
             "expanded": false,
             "items": [
                 {
@@ -477,17 +477,17 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Lower temperature",
+            "caption": "Temperaturabsenkung beim Lüften",
             "expanded": false,
             "items": [
                 {
                     "type": "CheckBox",
                     "name": "monitoring_control",
-                    "caption": "Variable to control the ventilation monitoring"
+                    "caption": "Variable zum Ein-/Ausschalten der Lüftungsüberwachung"
                 },
                 {
                     "type": "Label",
-                    "caption": "Initial delay"
+                    "caption": "Start-Verzögerung"
                 },
                 {
                     "type": "RowLayout",
@@ -495,22 +495,22 @@
                         {
                             "type": "Select",
                             "name": "delay_timeunit",
-                            "caption": "Time unit",
+                            "caption": "Zeiteinheit",
                             "options": [
                                 {
-                                    "caption": "Seconds",
+                                    "caption": "Sekunden",
                                     "value": 0
                                 },
                                 {
-                                    "caption": "Minutes",
+                                    "caption": "Minuten",
                                     "value": 1
                                 },
                                 {
-                                    "caption": "Hours",
+                                    "caption": "Stunden",
                                     "value": 2
                                 },
                                 {
-                                    "caption": "Days",
+                                    "caption": "Tage",
                                     "value": 3
                                 }
                             ],
@@ -519,14 +519,14 @@
                         {
                             "type": "NumberSpinner",
                             "name": "delay_value",
-                            "caption": "Fix value",
+                            "caption": "Fester Wert",
                             "digits": 0,
                             "minimum": 0,
                             "width": "100px"
                         },
                         {
                             "type": "Label",
-                            "caption": "or",
+                            "caption": "oder",
                             "bold": true,
                             "width": "50px"
                         },
@@ -544,7 +544,7 @@
                 {
                     "type": "NumberSpinner",
                     "name": "heating_limit",
-                    "caption": "Heater off above from (outside)",
+                    "caption": "Heizung aus ab (außen)",
                     "digits": 1,
                     "minimum": 0,
                     "maximum": 30,
@@ -553,18 +553,18 @@
                 {
                     "type": "Select",
                     "name": "lowering_mode",
-                    "caption": "Lowering mode",
+                    "caption": "Absenkungsmodus",
                     "options": [
                         {
-                            "caption": "Set temperature",
+                            "caption": "Temperatur setzen",
                             "value": 0
                         },
                         {
-                            "caption": "Set trigger",
+                            "caption": "Auslöser setzen",
                             "value": 1
                         },
                         {
-                            "caption": "Call script",
+                            "caption": "Skript aufrufen",
                             "value": 2
                         }
                     ],
@@ -573,12 +573,12 @@
                 {
                     "type": "RowLayout",
                     "name": "lowering_temperature",
-                    "caption": "Lowering temperature",
+                    "caption": "Absenktemperatur",
                     "items": [
                         {
                             "type": "NumberSpinner",
                             "name": "lowering_temp_value",
-                            "caption": "Fix value",
+                            "caption": "Fester Wert",
                             "digits": 1,
                             "minimum": 0,
                             "maximum": 30,
@@ -587,7 +587,7 @@
                         },
                         {
                             "type": "Label",
-                            "caption": "or",
+                            "caption": "oder",
                             "bold": true,
                             "width": "50px"
                         },
@@ -605,18 +605,18 @@
                 {
                     "type": "Select",
                     "name": "lowering_temp_change",
-                    "caption": "Behavior if the set temperature is changed during the lowering phase",
+                    "caption": "Verhalten, falls die Solltemperatur in der Absenkphase geändert wird",
                     "options": [
                         {
-                            "caption": "Keep lowering, use set temperature afterwards",
+                            "caption": "Absenkung beibehalten, anschließend neue Solltemperatur verwenden",
                             "value": 0
                         },
                         {
-                            "caption": "Stop lowering the temperature",
+                            "caption": "Absenkung beenden",
                             "value": 1
                         },
                         {
-                            "caption": "Do nothing",
+                            "caption": "Nichts tun",
                             "value": 2
                         }
                     ],
@@ -625,18 +625,18 @@
                 {
                     "type": "NumberSpinner",
                     "name": "lowering_trigger",
-                    "caption": "Trigger value",
+                    "caption": "Wert für Auslöser",
                     "digits": 0
                 },
                 {
                     "type": "SelectScript",
                     "name": "lowering_scriptID",
-                    "caption": "Script to lower temperature"
+                    "caption": "Skript zur Temperaturabsenkung"
                 },
                 {
                     "type": "List",
                     "name": "lowering_targets",
-                    "caption": "Target variables",
+                    "caption": "Zielvariablen",
                     "rowCount": 3,
                     "add": true,
                     "delete": true,
@@ -659,7 +659,7 @@
                 {
                     "type": "List",
                     "name": "durations",
-                    "caption": "Duration of ventilation until notification",
+                    "caption": "Lüftungsdauer bis zur Benachrichtigung",
                     "rowCount": 3,
                     "add": true,
                     "delete": true,
@@ -671,7 +671,7 @@
                     "columns": [
                         {
                             "name": "max_temp",
-                            "caption": "Upper temperature limit",
+                            "caption": "Obere Temperaturgrenze",
                             "width": "170px",
                             "add": 18,
                             "edit": {
@@ -684,7 +684,7 @@
                         },
                         {
                             "name": "condition",
-                            "caption": "Complex condition",
+                            "caption": "Komplexe Bedingung",
                             "width": "auto",
                             "add": "",
                             "edit": {
@@ -694,7 +694,7 @@
                         },
                         {
                             "name": "open",
-                            "caption": "Duration at \"open\"",
+                            "caption": "Dauer bei \"offen\"",
                             "width": "150px",
                             "add": 10,
                             "edit": {
@@ -704,7 +704,7 @@
                         },
                         {
                             "name": "tilt",
-                            "caption": "Duration at \"tilt\"",
+                            "caption": "Dauer bei \"gekippt\"",
                             "width": "150px",
                             "add": 30,
                             "edit": {
@@ -714,26 +714,26 @@
                         },
                         {
                             "name": "duration_timeunit",
-                            "caption": "Time unit",
+                            "caption": "Zeiteinheit",
                             "width": "150px",
                             "add": 1,
                             "edit": {
                                 "type": "Select",
                                 "options": [
                                     {
-                                        "caption": "Seconds",
+                                        "caption": "Sekunden",
                                         "value": 0
                                     },
                                     {
-                                        "caption": "Minutes",
+                                        "caption": "Minuten",
                                         "value": 1
                                     },
                                     {
-                                        "caption": "Hours",
+                                        "caption": "Stunden",
                                         "value": 2
                                     },
                                     {
-                                        "caption": "Days",
+                                        "caption": "Tage",
                                         "value": 3
                                     }
                                 ]
@@ -745,18 +745,18 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Notification",
+            "caption": "Benachrichtigung",
             "expanded": false,
             "items": [
                 {
                     "type": "ScriptEditor",
                     "name": "notice_script",
-                    "caption": "Notification script (window duration, humidity, risk of mold)",
+                    "caption": "Benachrichtigungs-Skript (Lüftungsdauer, Feuchte, Schimmelrisiko)",
                     "rowCount": 10
                 },
                 {
                     "type": "Label",
-                    "caption": "Pause until repeated notification"
+                    "caption": "Pause bis zur wiederholten Benachrichtigung"
                 },
                 {
                     "type": "RowLayout",
@@ -764,22 +764,22 @@
                         {
                             "type": "Select",
                             "name": "pause_timeunit",
-                            "caption": "Time unit",
+                            "caption": "Zeiteinheit",
                             "options": [
                                 {
-                                    "caption": "Seconds",
+                                    "caption": "Sekunden",
                                     "value": 0
                                 },
                                 {
-                                    "caption": "Minutes",
+                                    "caption": "Minuten",
                                     "value": 1
                                 },
                                 {
-                                    "caption": "Hours",
+                                    "caption": "Stunden",
                                     "value": 2
                                 },
                                 {
-                                    "caption": "Days",
+                                    "caption": "Tage",
                                     "value": 3
                                 }
                             ],
@@ -788,14 +788,14 @@
                         {
                             "type": "NumberSpinner",
                             "name": "pause_value",
-                            "caption": "Fix value",
+                            "caption": "Fester Wert",
                             "digits": 0,
                             "minimum": 0,
                             "width": "100px"
                         },
                         {
                             "type": "Label",
-                            "caption": "or",
+                            "caption": "oder",
                             "bold": true,
                             "width": "50px"
                         },
@@ -813,37 +813,37 @@
                 {
                     "type": "NumberSpinner",
                     "name": "max_repetitions",
-                    "caption": "Maximum repetitions (-1=infinite)",
+                    "caption": "Maximale Wiederholungen (-1=unendlich)",
                     "digits": 0,
                     "minimum": -1
                 },
                 {
                     "type": "CheckBox",
                     "name": "notification_control",
-                    "caption": "Variable to suspend notifications"
+                    "caption": "Variable zum Aussetzen von Benachrichtigungen"
                 }
             ]
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Announcement via Alexa (Echo Remote)",
+            "caption": "Sprachausgabe über Alexa (Echo Remote)",
             "expanded": false,
             "items": [
                 {
                     "type": "Label",
-                    "caption": "Requires the module \"Echo Remote\" (Module Store). Spoken when the ventilation is done (window open, ventilation advice \"Close window\")."
+                    "caption": "Benötigt das Modul \"Echo Remote\" (Module Store). Die Ansage kommt, wenn genug gelüftet ist (Fenster offen, Lüftungsempfehlung \"Fenster schließen\")."
                 },
                 {
                     "type": "List",
                     "name": "tts_devices",
-                    "caption": "Echo devices",
+                    "caption": "Echo-Geräte",
                     "rowCount": 4,
                     "add": true,
                     "delete": true,
                     "columns": [
                         {
                             "name": "instanceID",
-                            "caption": "Echo device (Echo Remote instance)",
+                            "caption": "Echo-Gerät (Echo-Remote-Instanz)",
                             "width": "auto",
                             "add": 0,
                             "edit": {
@@ -855,7 +855,7 @@
                         },
                         {
                             "name": "volume",
-                            "caption": "Volume (0 = unchanged)",
+                            "caption": "Lautstärke (0 = unverändert)",
                             "width": "200px",
                             "add": 0,
                             "edit": {
@@ -870,18 +870,18 @@
                 {
                     "type": "ValidationTextBox",
                     "name": "tts_room",
-                    "caption": "Room name for announcements (empty = instance name)",
+                    "caption": "Raumname für Ansagen (leer = Instanzname)",
                     "width": "400px"
                 },
                 {
                     "type": "CheckBox",
                     "name": "tts_on_done",
-                    "caption": "Announce \"ventilation done\""
+                    "caption": "Ansage \"Lüften fertig\""
                 },
                 {
                     "type": "ValidationTextBox",
                     "name": "tts_text_done",
-                    "caption": "Text \"ventilation done\"",
+                    "caption": "Text \"Lüften fertig\"",
                     "width": "800px"
                 },
                 {
@@ -890,7 +890,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "tts_repeat",
-                            "caption": "Repeat while window is still open every",
+                            "caption": "Wiederholen, solange das Fenster noch offen ist, alle",
                             "digits": 0,
                             "minimum": 0,
                             "maximum": 60,
@@ -899,7 +899,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "tts_repeat_max",
-                            "caption": "maximum repetitions",
+                            "caption": "maximale Wiederholungen",
                             "digits": 0,
                             "minimum": 0,
                             "maximum": 10
@@ -909,22 +909,22 @@
                 {
                     "type": "CheckBox",
                     "name": "tts_on_urgent",
-                    "caption": "Announce \"ventilation urgent\" (window closed)"
+                    "caption": "Ansage \"Lüften dringend\" (Fenster geschlossen)"
                 },
                 {
                     "type": "ValidationTextBox",
                     "name": "tts_text_urgent",
-                    "caption": "Text \"ventilation urgent\"",
+                    "caption": "Text \"Lüften dringend\"",
                     "width": "800px"
                 },
                 {
                     "type": "Label",
-                    "caption": "Placeholders: {room}, {humidity} (indoor %), {wallhumidity} (wall %), {temperature} (°C), {minutes} (window open since)"
+                    "caption": "Platzhalter: {room} (Raum), {humidity} (Raumfeuchte %), {wallhumidity} (Wandfeuchte %), {temperature} (°C), {minutes} (Fenster offen seit Minuten)"
                 },
                 {
                     "type": "CheckBox",
                     "name": "tts_quiet_enabled",
-                    "caption": "No announcements during quiet time"
+                    "caption": "Keine Ansagen während der Ruhezeit"
                 },
                 {
                     "type": "RowLayout",
@@ -932,12 +932,12 @@
                         {
                             "type": "SelectTime",
                             "name": "tts_quiet_from",
-                            "caption": "Quiet time from"
+                            "caption": "Ruhezeit von"
                         },
                         {
                             "type": "SelectTime",
                             "name": "tts_quiet_to",
-                            "caption": "until"
+                            "caption": "bis"
                         }
                     ]
                 }
@@ -950,12 +950,12 @@
             "items": [
                 {
                     "type": "Button",
-                    "caption": "Check conditions and recalculate",
+                    "caption": "Bedingungen prüfen und neu berechnen",
                     "onClick": "IPS_RequestAction($id, \"CheckConditions\", \"\");"
                 },
                 {
                     "type": "Button",
-                    "caption": "Test announcement (Alexa)",
+                    "caption": "Testansage (Alexa)",
                     "onClick": "IPS_RequestAction($id, \"TestAnnouncement\", \"\");"
                 }
             ]
@@ -963,21 +963,21 @@
         {
             "type": "ExpansionPanel",
             "name": "calib_panel",
-            "caption": "Wall calibration with thermometer",
+            "caption": "Wand-Kalibrierung mit Thermometer",
             "expanded": false,
             "items": [
                 {
                     "type": "Label",
-                    "caption": "How to measure: cold day (outside at least 10 K, better 15 K colder than inside), early morning without sun on the wall, heating running steadily for hours, infrared thermometer with emissivity 0.95, measure the free wall surface (or the critical spot, see setting), not behind furniture or near the radiator."
+                    "caption": "So messen: kalter Tag (außen mindestens 10 K, besser 15 K kälter als innen), früh morgens ohne Sonne auf der Wand, Heizung seit Stunden gleichmäßig in Betrieb, Infrarot-Thermometer mit Emissionsgrad 0,95, freie Wandfläche messen (oder die kritische Stelle, siehe Einstellung), nicht hinter Möbeln oder am Heizkörper."
                 },
                 {
                     "type": "Label",
-                    "caption": "The module takes the current indoor and outside temperature of the sensors at the moment of taking over."
+                    "caption": "Das Modul nimmt beim Übernehmen die aktuelle Innen- und Außentemperatur der Sensoren."
                 },
                 {
                     "type": "Label",
                     "name": "calib_info",
-                    "caption": "No measurement taken over yet.",
+                    "caption": "Noch keine Messung übernommen.",
                     "bold": true
                 },
                 {
@@ -986,7 +986,7 @@
                         {
                             "type": "NumberSpinner",
                             "name": "calib_wall",
-                            "caption": "Measured wall surface temperature",
+                            "caption": "Gemessene Wandoberflächentemperatur",
                             "digits": 2,
                             "minimum": -30,
                             "maximum": 40,
@@ -994,12 +994,12 @@
                         },
                         {
                             "type": "Button",
-                            "caption": "Take over measurement",
+                            "caption": "Messung übernehmen",
                             "onClick": "IPS_RequestAction($id, \"ApplyCalibration\", $calib_wall);"
                         },
                         {
                             "type": "Button",
-                            "caption": "Delete calibration",
+                            "caption": "Kalibrierung löschen",
                             "onClick": "IPS_RequestAction($id, \"ClearCalibration\", \"\");"
                         }
                     ]
@@ -1008,13 +1008,13 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Expert area",
+            "caption": "Experten-Bereich",
             "expanded": false,
             "items": [
                 {
                     "type": "List",
                     "name": "calculated_values",
-                    "caption": "Calculated values",
+                    "caption": "Berechnete Werte",
                     "rowCount": 1,
                     "add": false,
                     "delete": false,
@@ -1026,7 +1026,7 @@
                         },
                         {
                             "name": "value",
-                            "caption": "Value",
+                            "caption": "Wert",
                             "width": "auto"
                         }
                     ],
@@ -1035,7 +1035,7 @@
                 {
                     "type": "List",
                     "name": "temperature_values",
-                    "caption": "Saved set temperatures",
+                    "caption": "Gesicherte Solltemperaturen",
                     "rowCount": 1,
                     "add": false,
                     "delete": false,
@@ -1047,12 +1047,12 @@
                         },
                         {
                             "name": "current",
-                            "caption": "current",
+                            "caption": "aktuell",
                             "width": "150px"
                         },
                         {
                             "name": "saved",
-                            "caption": "saved",
+                            "caption": "gesichert",
                             "width": "150px"
                         }
                     ],
@@ -1060,25 +1060,25 @@
                 },
                 {
                     "type": "Button",
-                    "caption": "Reset statistics (critical hours, energy)",
+                    "caption": "Statistik zurücksetzen (kritische Stunden, Energie)",
                     "onClick": "IPS_RequestAction($id, \"ResetStatistics\", \"\");"
                 },
                 {
                     "type": "List",
                     "name": "activity",
-                    "caption": "Module activity",
+                    "caption": "Modul-Aktivität",
                     "rowCount": 8,
                     "add": false,
                     "delete": false,
                     "columns": [
                         {
                             "name": "ts",
-                            "caption": "Time",
+                            "caption": "Zeit",
                             "width": "180px"
                         },
                         {
                             "name": "msg",
-                            "caption": "Message",
+                            "caption": "Meldung",
                             "width": "auto"
                         }
                     ],
@@ -1108,17 +1108,17 @@
         {
             "code": 102,
             "icon": "active",
-            "caption": "Instance is active"
+            "caption": "Instanz ist aktiv"
         },
         {
             "code": 104,
             "icon": "inactive",
-            "caption": "Instance is inactive"
+            "caption": "Instanz ist inaktiv"
         },
         {
             "code": 201,
             "icon": "error",
-            "caption": "Invalid configuration (see configuration errors)"
+            "caption": "Ungültige Konfiguration (siehe Konfigurationsfehler)"
         }
     ]
 }
