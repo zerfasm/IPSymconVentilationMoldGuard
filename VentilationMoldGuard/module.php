@@ -295,8 +295,8 @@ class VentilationMoldGuard extends IPSModule
         ];
         foreach ($required as $function => $fields) {
             foreach ($fields as $field) {
-                if ($this->VariableIsValid($this->ReadPropertyInteger($field)) == false) {
-                    $r[] = $this->TranslateFormat('Function "{function}" requires field "{field}"', [
+                if ($this->VMG_VariableIsValid($this->ReadPropertyInteger($field)) == false) {
+                    $r[] = $this->VMG_TranslateFormat('Function "{function}" requires field "{field}"', [
                         '{function}' => $this->Translate($function),
                         '{field}'    => $this->Translate($captions[$field]),
                     ]);
@@ -344,7 +344,7 @@ class VentilationMoldGuard extends IPSModule
 
         $max_repetitions = $this->ReadPropertyInteger('max_repetitions');
         if ($max_repetitions != 0) {
-            if ($this->ReadPropertyInteger('pause_value') == 0 && $this->VariableIsValid($this->ReadPropertyInteger('pause_varID')) == false) {
+            if ($this->ReadPropertyInteger('pause_value') == 0 && $this->VMG_VariableIsValid($this->ReadPropertyInteger('pause_varID')) == false) {
                 $r[] = $this->Translate('Number of repetitions is configured, but neither a fixed value nor the variable');
             }
         }
@@ -362,7 +362,7 @@ class VentilationMoldGuard extends IPSModule
         $this->InstallProfiles();
 
         // Referenzen
-        $this->UnregisterAllReferences();
+        $this->VMG_UnregisterAllReferences();
         $refProps = [
             'delay_varID', 'pause_varID', 'lowering_temp_varID', 'lowering_scriptID',
             'outside_temp_varID', 'outside_hum_varID', 'indoor_temp_varID', 'indoor_hum_varID',
@@ -370,7 +370,7 @@ class VentilationMoldGuard extends IPSModule
         ];
         foreach ($refProps as $prop) {
             $id = $this->ReadPropertyInteger($prop);
-            if ($this->IsValidID($id) && IPS_ObjectExists($id)) {
+            if ($this->VMG_IsValidID($id) && IPS_ObjectExists($id)) {
                 $this->RegisterReference($id);
             }
         }
@@ -379,7 +379,7 @@ class VentilationMoldGuard extends IPSModule
         $watchIDs = $this->GetConditionVariableIDs();
         foreach ($this->GetJsonProperty('lowering_targets') as $target) {
             $id = (int) ($target['varID'] ?? 0);
-            if ($this->VariableIsValid($id)) {
+            if ($this->VMG_VariableIsValid($id)) {
                 $this->RegisterReference($id);
             }
         }
@@ -388,45 +388,45 @@ class VentilationMoldGuard extends IPSModule
         }
         foreach ($this->GetJsonProperty('tts_devices') as $dev) {
             $id = (int) ($dev['instanceID'] ?? 0);
-            if ($this->IsValidID($id) && IPS_InstanceExists($id)) {
+            if ($this->VMG_IsValidID($id) && IPS_InstanceExists($id)) {
                 $this->RegisterReference($id);
             }
         }
         foreach (['outside_temp_varID', 'outside_hum_varID', 'indoor_temp_varID', 'indoor_hum_varID', 'air_pressure_varID', 'wall_temp_varID'] as $prop) {
             $id = $this->ReadPropertyInteger($prop);
-            if ($this->VariableIsValid($id) && in_array($id, $watchIDs) == false) {
+            if ($this->VMG_VariableIsValid($id) && in_array($id, $watchIDs) == false) {
                 $watchIDs[] = $id;
             }
         }
 
-        $this->UnregisterMessagesOfType(VM_UPDATE);
+        $this->VMG_UnregisterMessagesOfType(VM_UPDATE);
 
         $this->MaintainVariables();
 
         if ($this->CheckModuleConfiguration() != []) {
             $this->StopVentilation('invalid configuration');
-            $this->MaintainTimer('ClimateTimer', 0);
-            $this->MaintainStatus(self::IS_INVALIDCONFIG);
+            $this->VMG_MaintainTimer('ClimateTimer', 0);
+            $this->VMG_MaintainStatus(self::IS_INVALIDCONFIG);
             return;
         }
 
         if ($this->ReadPropertyBoolean('module_disable')) {
             $this->StopVentilation('instance disabled');
-            $this->MaintainTimer('ClimateTimer', 0);
-            $this->MaintainStatus(IS_INACTIVE);
+            $this->VMG_MaintainTimer('ClimateTimer', 0);
+            $this->VMG_MaintainStatus(IS_INACTIVE);
             return;
         }
 
         foreach ($watchIDs as $id) {
-            if ($this->VariableIsValid($id)) {
+            if ($this->VMG_VariableIsValid($id)) {
                 $this->RegisterMessage($id, VM_UPDATE);
             }
         }
 
-        $this->MaintainStatus(IS_ACTIVE);
+        $this->VMG_MaintainStatus(IS_ACTIVE);
 
         $interval = max(1, $this->ReadPropertyInteger('update_interval'));
-        $this->MaintainTimer('ClimateTimer', $interval * 60 * 1000);
+        $this->VMG_MaintainTimer('ClimateTimer', $interval * 60 * 1000);
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $this->RestoreState();
@@ -444,12 +444,12 @@ class VentilationMoldGuard extends IPSModule
             foreach ($conditions as $condition) {
                 foreach ($condition['rules']['variable'] ?? [] as $var) {
                     $id = (int) ($var['variableID'] ?? 0);
-                    if ($this->VariableIsValid($id) && in_array($id, $ids) == false) {
+                    if ($this->VMG_VariableIsValid($id) && in_array($id, $ids) == false) {
                         $ids[] = $id;
                     }
                     if (($var['type'] ?? 0) == 1 /* Vergleich mit Variable */) {
                         $id = (int) ($var['value'] ?? 0);
-                        if ($this->VariableIsValid($id) && in_array($id, $ids) == false) {
+                        if ($this->VMG_VariableIsValid($id) && in_array($id, $ids) == false) {
                             $ids[] = $id;
                         }
                     }
@@ -470,41 +470,41 @@ class VentilationMoldGuard extends IPSModule
 
     private function InstallProfiles()
     {
-        $this->MaintainProfile('VMG.YesNo', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, '', [
+        $this->VMG_MaintainProfile('VMG.YesNo', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, '', [
             ['Value' => false, 'Name' => 'No'],
             ['Value' => true, 'Name' => 'Yes'],
         ]);
-        $this->MaintainProfile('VMG.ReduceHumidityPossible', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Window', [
+        $this->VMG_MaintainProfile('VMG.ReduceHumidityPossible', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Window', [
             ['Value' => false, 'Name' => 'No', 'Color' => 0xFF8000],
             ['Value' => true, 'Name' => 'Yes', 'Color' => 0x00A000],
         ]);
-        $this->MaintainProfile('VMG.MinimumInsulation', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Shutter', [
+        $this->VMG_MaintainProfile('VMG.MinimumInsulation', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Shutter', [
             ['Value' => false, 'Name' => 'not fulfilled', 'Color' => 0xE00000],
             ['Value' => true, 'Name' => 'fulfilled', 'Color' => 0x00A000],
         ]);
-        $this->MaintainProfile('VMG.Alert', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Warning', [
+        $this->VMG_MaintainProfile('VMG.Alert', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Warning', [
             ['Value' => false, 'Name' => 'No', 'Color' => 0x00A000],
             ['Value' => true, 'Name' => 'Active', 'Color' => 0xFF6000],
         ]);
-        $this->MaintainProfile('VMG.SensorStatus', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Network', [
+        $this->VMG_MaintainProfile('VMG.SensorStatus', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Network', [
             ['Value' => self::SENSOR_OK, 'Name' => 'OK', 'Color' => 0x00A000],
             ['Value' => self::SENSOR_STALE, 'Name' => 'No update (failure)', 'Color' => 0xFF6000],
             ['Value' => self::SENSOR_IMPLAUSIBLE, 'Name' => 'Implausible value', 'Color' => 0xE00000],
         ]);
-        $this->MaintainProfile('VMG.Days', VARIABLETYPE_INTEGER, '', $this->Translate(' days'), 0, 7, 1, 0, 'Calendar');
-        $this->MaintainProfile('VMG.ClosureState', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Window', [
+        $this->VMG_MaintainProfile('VMG.Days', VARIABLETYPE_INTEGER, '', $this->Translate(' days'), 0, 7, 1, 0, 'Calendar');
+        $this->VMG_MaintainProfile('VMG.ClosureState', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Window', [
             ['Value' => self::CLOSURE_CLOSE, 'Name' => 'Closed'],
             ['Value' => self::CLOSURE_TILT, 'Name' => 'Tilted'],
             ['Value' => self::CLOSURE_OPEN, 'Name' => 'Open'],
         ]);
-        $this->MaintainProfile('VMG.MoldRisk', VARIABLETYPE_INTEGER, '', '', 0, 4, 0, 0, 'Warning', [
+        $this->VMG_MaintainProfile('VMG.MoldRisk', VARIABLETYPE_INTEGER, '', '', 0, 4, 0, 0, 'Warning', [
             ['Value' => self::RISK_NONE, 'Name' => 'None', 'Color' => 0x00A000],
             ['Value' => self::RISK_LOW, 'Name' => 'Low', 'Color' => 0x9ACD32],
             ['Value' => self::RISK_ELEVATED, 'Name' => 'Elevated', 'Color' => 0xFFC000],
             ['Value' => self::RISK_HIGH, 'Name' => 'High', 'Color' => 0xFF6000],
             ['Value' => self::RISK_CONDENSATION, 'Name' => 'Condensation', 'Color' => 0xE00000],
         ]);
-        $this->MaintainProfile('VMG.VentilationAdvice', VARIABLETYPE_INTEGER, '', '', 0, 5, 0, 0, 'Ventilation', [
+        $this->VMG_MaintainProfile('VMG.VentilationAdvice', VARIABLETYPE_INTEGER, '', '', 0, 5, 0, 0, 'Ventilation', [
             ['Value' => self::ADVICE_NONE, 'Name' => 'Not necessary', 'Color' => 0x00A000],
             ['Value' => self::ADVICE_RECOMMENDED, 'Name' => 'Ventilation recommended', 'Color' => 0xFFC000],
             ['Value' => self::ADVICE_URGENT, 'Name' => 'Ventilation urgent', 'Color' => 0xE00000],
@@ -514,18 +514,18 @@ class VentilationMoldGuard extends IPSModule
         ]);
 
         // alle Float-Profile mit 2 Nachkommastellen
-        $this->MaintainProfile('VMG.Temperature', VARIABLETYPE_FLOAT, '', ' °C', -30, 50, 0, 2, 'Temperature');
-        $this->MaintainProfile('VMG.Dewpoint', VARIABLETYPE_FLOAT, '', ' °C', -30, 40, 0, 2, 'Drops');
-        $this->MaintainProfile('VMG.Kelvin', VARIABLETYPE_FLOAT, '', ' K', -20, 20, 0, 2, 'Temperature');
-        $this->MaintainProfile('VMG.Humidity', VARIABLETYPE_FLOAT, '', ' %', 0, 100, 0, 2, 'Drops');
-        $this->MaintainProfile('VMG.AbsoluteHumidity', VARIABLETYPE_FLOAT, '', ' g/m³', 0, 30, 0, 2, 'Drops');
-        $this->MaintainProfile('VMG.HumidityDifference', VARIABLETYPE_FLOAT, '', ' g/m³', -15, 15, 0, 2, 'Drops');
-        $this->MaintainProfile('VMG.SpecificHumidity', VARIABLETYPE_FLOAT, '', ' g/kg', 0, 30, 0, 2, 'Drops');
-        $this->MaintainProfile('VMG.Factor', VARIABLETYPE_FLOAT, '', '', 0, 1, 0, 2, 'Gauge');
-        $this->MaintainProfile('VMG.Hours', VARIABLETYPE_FLOAT, '', ' h', 0, 168, 0, 2, 'Clock');
-        $this->MaintainProfile('VMG.Minutes', VARIABLETYPE_FLOAT, '', ' min', 0, 60, 0, 2, 'Clock');
-        $this->MaintainProfile('VMG.Power', VARIABLETYPE_FLOAT, '', ' W', 0, 5000, 0, 2, 'Flame');
-        $this->MaintainProfile('VMG.Energy', VARIABLETYPE_FLOAT, '', ' kWh', 0, 100, 0, 2, 'Electricity');
+        $this->VMG_MaintainProfile('VMG.Temperature', VARIABLETYPE_FLOAT, '', ' °C', -30, 50, 0, 2, 'Temperature');
+        $this->VMG_MaintainProfile('VMG.Dewpoint', VARIABLETYPE_FLOAT, '', ' °C', -30, 40, 0, 2, 'Drops');
+        $this->VMG_MaintainProfile('VMG.Kelvin', VARIABLETYPE_FLOAT, '', ' K', -20, 20, 0, 2, 'Temperature');
+        $this->VMG_MaintainProfile('VMG.Humidity', VARIABLETYPE_FLOAT, '', ' %', 0, 100, 0, 2, 'Drops');
+        $this->VMG_MaintainProfile('VMG.AbsoluteHumidity', VARIABLETYPE_FLOAT, '', ' g/m³', 0, 30, 0, 2, 'Drops');
+        $this->VMG_MaintainProfile('VMG.HumidityDifference', VARIABLETYPE_FLOAT, '', ' g/m³', -15, 15, 0, 2, 'Drops');
+        $this->VMG_MaintainProfile('VMG.SpecificHumidity', VARIABLETYPE_FLOAT, '', ' g/kg', 0, 30, 0, 2, 'Drops');
+        $this->VMG_MaintainProfile('VMG.Factor', VARIABLETYPE_FLOAT, '', '', 0, 1, 0, 2, 'Gauge');
+        $this->VMG_MaintainProfile('VMG.Hours', VARIABLETYPE_FLOAT, '', ' h', 0, 168, 0, 2, 'Clock');
+        $this->VMG_MaintainProfile('VMG.Minutes', VARIABLETYPE_FLOAT, '', ' min', 0, 60, 0, 2, 'Clock');
+        $this->VMG_MaintainProfile('VMG.Power', VARIABLETYPE_FLOAT, '', ' W', 0, 5000, 0, 2, 'Flame');
+        $this->VMG_MaintainProfile('VMG.Energy', VARIABLETYPE_FLOAT, '', ' kWh', 0, 100, 0, 2, 'Electricity');
     }
 
     private function MaintainVariables()
@@ -543,9 +543,9 @@ class VentilationMoldGuard extends IPSModule
         $this->MaintainVariable('ClosureState', $this->Translate('Window state'), VARIABLETYPE_INTEGER, 'VMG.ClosureState', 1, true);
         $this->MaintainVariable('TriggerTime', $this->Translate('Window opened at'), VARIABLETYPE_INTEGER, '~UnixTimestamp', 2, $hasWindows);
         $this->MaintainVariable('MonitorVentilation', $this->Translate('Monitor ventilation'), VARIABLETYPE_BOOLEAN, '~Switch', 3, $monitoring_control);
-        $this->MaintainAction('MonitorVentilation', $monitoring_control);
+        $this->VMG_MaintainAction('MonitorVentilation', $monitoring_control);
         $this->MaintainVariable('SuspendNotification', $this->Translate('Suspend notification'), VARIABLETYPE_BOOLEAN, 'VMG.YesNo', 4, $notification_control);
-        $this->MaintainAction('SuspendNotification', $notification_control);
+        $this->VMG_MaintainAction('SuspendNotification', $notification_control);
 
         $this->MaintainVariable('SensorStatus', $this->Translate('Sensor status'), VARIABLETYPE_INTEGER, 'VMG.SensorStatus', 5, true);
         $this->MaintainVariable('HumidityPeak', $this->Translate('Humidity peak (e.g. shower) detected'), VARIABLETYPE_BOOLEAN, 'VMG.Alert', 13, $this->ReadPropertyBoolean('with_peak_detection'));
@@ -593,30 +593,30 @@ class VentilationMoldGuard extends IPSModule
         $lowering_mode = $this->ReadPropertyInteger('lowering_mode');
         foreach ($this->LoweringFields() as $field) {
             $visible = $this->LoweringFieldIsVisible($lowering_mode, $field);
-            $this->PatchFormElement($form['elements'], $field, function (&$e) use ($visible) {
+            $this->VMG_PatchFormElement($form['elements'], $field, function (&$e) use ($visible) {
                 $e['visible'] = $visible;
             });
         }
         $wall_mode = $this->ReadPropertyInteger('wall_mode');
         foreach ($this->WallFields() as $field) {
             $visible = $this->WallFieldIsVisible($wall_mode, $field);
-            $this->PatchFormElement($form['elements'], $field, function (&$e) use ($visible) {
+            $this->VMG_PatchFormElement($form['elements'], $field, function (&$e) use ($visible) {
                 $e['visible'] = $visible;
             });
         }
 
         $isCustomRoom = $this->ReadPropertyInteger('room_type') == self::ROOM_CUSTOM;
-        $this->PatchFormElement($form['elements'], 'indoor_hum_max', function (&$e) use ($isCustomRoom) {
+        $this->VMG_PatchFormElement($form['elements'], 'indoor_hum_max', function (&$e) use ($isCustomRoom) {
             $e['visible'] = $isCustomRoom;
         });
 
         // aktuelle Kalibrierung anzeigen
         $info = $this->CalibrationInfoText();
-        $this->PatchFormElement($form['actions'], 'calib_info', function (&$e) use ($info) {
+        $this->VMG_PatchFormElement($form['actions'], 'calib_info', function (&$e) use ($info) {
             $e['caption'] = $info;
         });
         $calibOpen = $this->ReadPropertyInteger('wall_mode') == self::WALL_MODE_MEASURED && $this->GetJsonAttribute('calibration') == [];
-        $this->PatchFormElement($form['actions'], 'calib_panel', function (&$e) use ($calibOpen) {
+        $this->VMG_PatchFormElement($form['actions'], 'calib_panel', function (&$e) use ($calibOpen) {
             $e['expanded'] = $calibOpen;
         });
 
@@ -635,7 +635,7 @@ class VentilationMoldGuard extends IPSModule
             }
             $rows[] = ['name' => $this->Translate($desc[0]), 'value' => $v . $desc[1]];
         }
-        $this->PatchFormElement($form['actions'], 'calculated_values', function (&$e) use ($rows) {
+        $this->VMG_PatchFormElement($form['actions'], 'calculated_values', function (&$e) use ($rows) {
             $e['values'] = $rows;
             $e['rowCount'] = max(1, count($rows));
         });
@@ -645,7 +645,7 @@ class VentilationMoldGuard extends IPSModule
         $jstate = $this->GetJsonAttribute('state');
         foreach ($this->GetJsonProperty('lowering_targets') as $target) {
             $id = (int) ($target['varID'] ?? 0);
-            if ($this->VariableIsValid($id) == false) {
+            if ($this->VMG_VariableIsValid($id) == false) {
                 continue;
             }
             $rows[] = [
@@ -654,7 +654,7 @@ class VentilationMoldGuard extends IPSModule
                 'saved'   => isset($jstate['save'][$id]) ? (string) $jstate['save'][$id] : '',
             ];
         }
-        $this->PatchFormElement($form['actions'], 'temperature_values', function (&$e) use ($rows) {
+        $this->VMG_PatchFormElement($form['actions'], 'temperature_values', function (&$e) use ($rows) {
             $e['values'] = $rows;
             $e['rowCount'] = max(1, count($rows));
             $e['visible'] = $rows != [];
@@ -665,7 +665,7 @@ class VentilationMoldGuard extends IPSModule
         foreach ($this->GetJsonAttribute('activity') as $a) {
             $rows[] = ['ts' => date('d.m.Y H:i:s', (int) $a['ts']), 'msg' => $a['msg']];
         }
-        $this->PatchFormElement($form['actions'], 'activity', function (&$e) use ($rows) {
+        $this->VMG_PatchFormElement($form['actions'], 'activity', function (&$e) use ($rows) {
             $e['values'] = $rows;
         });
 
@@ -801,20 +801,20 @@ class VentilationMoldGuard extends IPSModule
             case 'TestAnnouncement':
                 $v = $this->GetAllValues();
                 $ok = $this->Speak($this->BuildSpeechText($this->ReadPropertyString('tts_text_done'), $v, 0), true);
-                $this->PopupMessage($ok ? $this->Translate('Test announcement sent') : $this->Translate('Test announcement failed (Echo Remote installed? Echo devices selected? Apply changes first.)'));
+                $this->VMG_PopupMessage($ok ? $this->Translate('Test announcement sent') : $this->Translate('Test announcement failed (Echo Remote installed? Echo devices selected? Apply changes first.)'));
                 return;
             case 'ApplyCalibration':
                 $this->ApplyCalibration((float) $value);
                 return;
             case 'ClearCalibration':
                 $this->WriteAttributeString('calibration', json_encode([]));
-                $this->AddModuleActivity('wall calibration deleted');
+                $this->VMG_AddModuleActivity('wall calibration deleted');
                 $this->UpdateFormField('calib_info', 'caption', $this->CalibrationInfoText());
                 IPS_ApplyChanges($this->InstanceID);
                 return;
             case 'ResetStatistics':
                 $this->WriteAttributeString('climate', json_encode([]));
-                $this->AddModuleActivity('statistics reset');
+                $this->VMG_AddModuleActivity('statistics reset');
                 $this->UpdateClimate();
                 return;
         }
@@ -850,7 +850,7 @@ class VentilationMoldGuard extends IPSModule
         $ti = $this->ReadFloatVar('indoor_temp_varID');
         $te = $this->ReadFloatVar('outside_temp_varID');
         if ($ti === null || $te === null) {
-            $this->PopupMessage($this->Translate('Indoor and outside temperature sensors are required for the calibration'));
+            $this->VMG_PopupMessage($this->Translate('Indoor and outside temperature sensors are required for the calibration'));
             return;
         }
         // bei aktivierter Glättung die geglättete Außentemperatur verwenden (Wandträgheit)
@@ -860,7 +860,7 @@ class VentilationMoldGuard extends IPSModule
         }
         $delta = $ti - $te;
         if ($delta < self::CALIB_MIN_DELTA) {
-            $this->PopupMessage($this->TranslateFormat('Measurement not taken over: the temperature difference indoor/outside is only {d} K, at least {min} K are required (better {good} K). Please measure on a cold day.', [
+            $this->VMG_PopupMessage($this->VMG_TranslateFormat('Measurement not taken over: the temperature difference indoor/outside is only {d} K, at least {min} K are required (better {good} K). Please measure on a cold day.', [
                 '{d}'    => number_format($delta, 2, ',', ''),
                 '{min}'  => number_format(self::CALIB_MIN_DELTA, 0),
                 '{good}' => number_format(self::CALIB_GOOD_DELTA, 0),
@@ -868,14 +868,14 @@ class VentilationMoldGuard extends IPSModule
             return;
         }
         if ($tsi <= $te || $tsi >= $ti) {
-            $this->PopupMessage($this->Translate('Measurement not taken over: the wall temperature must be between outside and indoor temperature'));
+            $this->VMG_PopupMessage($this->Translate('Measurement not taken over: the wall temperature must be between outside and indoor temperature'));
             return;
         }
         $f = ($tsi - $te) / $delta;
         $rsiSpot = $this->ReadPropertyInteger('calib_spot') == self::WALL_SITUATION_DIN ? 0.25 : VMGBuildingPhysics::RSI_STANDARD;
         $r = $rsiSpot / (1 - $f) - $rsiSpot - VMGBuildingPhysics::RSE_STANDARD;
         if ($r <= 0) {
-            $this->PopupMessage($this->Translate('Measurement not taken over: the measured wall temperature is implausibly low (check emissivity 0.95, measuring spot, sun/heating)'));
+            $this->VMG_PopupMessage($this->Translate('Measurement not taken over: the measured wall temperature is implausibly low (check emissivity 0.95, measuring spot, sun/heating)'));
             return;
         }
         $u = 1 / ($r + VMGBuildingPhysics::RSI_STANDARD + VMGBuildingPhysics::RSE_STANDARD);
@@ -893,14 +893,14 @@ class VentilationMoldGuard extends IPSModule
 
         $msg = $this->CalibrationInfoText();
         if ($delta < self::CALIB_GOOD_DELTA) {
-            $msg .= "\n" . $this->TranslateFormat('Note: temperature difference only {d} K, accuracy is limited. Repeat the measurement on a colder day.', ['{d}' => number_format($delta, 2, ',', '')]);
+            $msg .= "\n" . $this->VMG_TranslateFormat('Note: temperature difference only {d} K, accuracy is limited. Repeat the measurement on a colder day.', ['{d}' => number_format($delta, 2, ',', '')]);
         }
         if ($this->ReadPropertyInteger('wall_mode') != self::WALL_MODE_MEASURED) {
             $msg .= "\n" . $this->Translate('To use the measurement, set the wall model to "Measurement (calibration with thermometer)".');
         }
-        $this->AddModuleActivity('wall calibration: ' . str_replace("\n", ' ', $msg));
+        $this->VMG_AddModuleActivity('wall calibration: ' . str_replace("\n", ' ', $msg));
         $this->UpdateFormField('calib_info', 'caption', $this->CalibrationInfoText());
-        $this->PopupMessage($msg);
+        $this->VMG_PopupMessage($msg);
         IPS_ApplyChanges($this->InstanceID);
     }
 
@@ -910,7 +910,7 @@ class VentilationMoldGuard extends IPSModule
         if ($cal == []) {
             return $this->Translate('No measurement taken over yet.');
         }
-        return $this->TranslateFormat('Measurement from {date}: wall {tsi} °C at indoor {ti} °C / outside {te} °C -> temperature factor {f}, U-value approx. {u} W/m²K', [
+        return $this->VMG_TranslateFormat('Measurement from {date}: wall {tsi} °C at indoor {ti} °C / outside {te} °C -> temperature factor {f}, U-value approx. {u} W/m²K', [
             '{date}' => date('d.m.Y H:i', (int) $cal['ts']),
             '{tsi}'  => number_format((float) $cal['tsi'], 2, ',', ''),
             '{ti}'   => number_format((float) $cal['ti'], 2, ',', ''),
@@ -936,7 +936,7 @@ class VentilationMoldGuard extends IPSModule
         } else {
             unset($jstate['due']);
         }
-        $this->MaintainTimer('CheckTimer', $sec * 1000);
+        $this->VMG_MaintainTimer('CheckTimer', $sec * 1000);
     }
 
     private function IsVentilationPhase(array $jstate): bool
@@ -961,13 +961,13 @@ class VentilationMoldGuard extends IPSModule
             $due = (int) ($jstate['due'] ?? 0);
             if ($due > 0) {
                 $sec = max($due - time(), 1);
-                $this->MaintainTimer('CheckTimer', $sec * 1000);
+                $this->VMG_MaintainTimer('CheckTimer', $sec * 1000);
                 $msg = 'restored ventilation phase (step=' . $jstate['step'] . '), timer in ' . $sec . 's';
             } else {
                 $msg = 'restored ventilation phase (step=' . $jstate['step'] . '), no timer';
             }
             $this->SendDebug(__FUNCTION__, $msg, 0);
-            $this->AddModuleActivity($msg);
+            $this->VMG_AddModuleActivity($msg);
         }
         IPS_SemaphoreLeave($this->SemaphoreID);
     }
@@ -993,7 +993,7 @@ class VentilationMoldGuard extends IPSModule
             }
             $msg = $reason . ' => stopped ventilation phase';
             $this->SendDebug(__FUNCTION__, $msg, 0);
-            $this->AddModuleActivity($msg);
+            $this->VMG_AddModuleActivity($msg);
         }
         IPS_SemaphoreLeave($this->SemaphoreID);
     }
@@ -1005,7 +1005,7 @@ class VentilationMoldGuard extends IPSModule
         }
         foreach ($this->GetJsonProperty('lowering_targets') as $target) {
             $id = (int) ($target['varID'] ?? 0);
-            if ($this->VariableIsValid($id)) {
+            if ($this->VMG_VariableIsValid($id)) {
                 if ($enable) {
                     $this->RegisterMessage($id, VM_UPDATE);
                 } else {
@@ -1018,13 +1018,13 @@ class VentilationMoldGuard extends IPSModule
     private function GetLoweringTemperature(): float
     {
         $id = $this->ReadPropertyInteger('lowering_temp_varID');
-        return $this->VariableIsValid($id) ? (float) GetValue($id) : $this->ReadPropertyFloat('lowering_temp_value');
+        return $this->VMG_VariableIsValid($id) ? (float) GetValue($id) : $this->ReadPropertyFloat('lowering_temp_value');
     }
 
     private function RunLoweringScript(bool $lower, array $save): array
     {
         $scriptID = $this->ReadPropertyInteger('lowering_scriptID');
-        if ($this->IsValidID($scriptID) == false || IPS_ScriptExists($scriptID) == false) {
+        if ($this->VMG_IsValidID($scriptID) == false || IPS_ScriptExists($scriptID) == false) {
             return $save;
         }
         $params = [
@@ -1052,7 +1052,7 @@ class VentilationMoldGuard extends IPSModule
             $save = [];
             foreach ($targets as $target) {
                 $id = (int) ($target['varID'] ?? 0);
-                if ($this->VariableIsValid($id)) {
+                if ($this->VMG_VariableIsValid($id)) {
                     $save[$id] = GetValue($id);
                 }
             }
@@ -1062,7 +1062,7 @@ class VentilationMoldGuard extends IPSModule
                     foreach (array_keys($save) as $id) {
                         if ((float) GetValue($id) != $val) {
                             $r = @RequestAction($id, $val);
-                            $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->bool2str($r), 0);
+                            $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
                         }
                     }
                     break;
@@ -1070,7 +1070,7 @@ class VentilationMoldGuard extends IPSModule
                     $val = $this->ReadPropertyInteger('lowering_trigger');
                     foreach (array_keys($save) as $id) {
                         $r = @RequestAction($id, $val);
-                        $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->bool2str($r), 0);
+                        $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
                     }
                     break;
                 case self::LOWERING_MODE_SCRIPT:
@@ -1087,9 +1087,9 @@ class VentilationMoldGuard extends IPSModule
                 case self::LOWERING_MODE_TRIGGER:
                     foreach ($save as $id => $val) {
                         $id = (int) $id;
-                        if ($this->VariableIsValid($id) && GetValue($id) != $val) {
+                        if ($this->VMG_VariableIsValid($id) && GetValue($id) != $val) {
                             $r = @RequestAction($id, $val);
-                            $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->bool2str($r), 0);
+                            $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
                         }
                     }
                     break;
@@ -1105,7 +1105,7 @@ class VentilationMoldGuard extends IPSModule
     private function GetDelaySeconds(): int
     {
         $id = $this->ReadPropertyInteger('delay_varID');
-        $tval = $this->VariableIsValid($id) ? (int) GetValue($id) : $this->ReadPropertyInteger('delay_value');
+        $tval = $this->VMG_VariableIsValid($id) ? (int) GetValue($id) : $this->ReadPropertyInteger('delay_value');
         return $tval > 0 ? $this->CalcByTimeunit($this->ReadPropertyInteger('delay_timeunit'), $tval) : 0;
     }
 
@@ -1152,17 +1152,17 @@ class VentilationMoldGuard extends IPSModule
 
         $loweringEnabled = $this->ReadPropertyBoolean('monitoring_control') ? (bool) $this->GetValue('MonitorVentilation') : true;
         $outsideID = $this->ReadPropertyInteger('outside_temp_varID');
-        if ($this->VariableIsValid($outsideID) && $this->ReadPropertyFloat('heating_limit') < (float) GetValue($outsideID)) {
+        if ($this->VMG_VariableIsValid($outsideID) && $this->ReadPropertyFloat('heating_limit') < (float) GetValue($outsideID)) {
             $loweringEnabled = false;
         }
 
         $msg = '';
         if ($loweringEnabled) {
             if ($closureState != $oldClosureState || ($oldTriggerTime == 0 && $closureState != self::CLOSURE_CLOSE)) {
-                $oldS = $this->GetValueFormattedByIdent('ClosureState');
+                $oldS = $this->VMG_GetValueFormattedByIdent('ClosureState');
                 $this->SetValue('ClosureState', $closureState);
                 $this->SetValue('TriggerTime', $closureState == self::CLOSURE_CLOSE ? 0 : time());
-                $conditionS .= ': state=' . $this->GetValueFormattedByIdent('ClosureState') . ' (old=' . $oldS . ')';
+                $conditionS .= ': state=' . $this->VMG_GetValueFormattedByIdent('ClosureState') . ' (old=' . $oldS . ')';
 
                 if ($closureState != self::CLOSURE_CLOSE) {
                     if ($this->IsVentilationPhase($jstate)) {
@@ -1195,7 +1195,7 @@ class VentilationMoldGuard extends IPSModule
                         $this->WriteAttributeString('state', json_encode($jstate));
                     } else {
                         $msg = $conditionS . ' => no timer';
-                        $this->MaintainTimer('CheckTimer', 0);
+                        $this->VMG_MaintainTimer('CheckTimer', 0);
                     }
                 }
             } elseif ($closureState != self::CLOSURE_CLOSE && ($jstate['step'] ?? '') != 'delay') {
@@ -1218,7 +1218,7 @@ class VentilationMoldGuard extends IPSModule
 
         if ($msg != '') {
             $this->SendDebug(__FUNCTION__, $msg, 0);
-            $this->AddModuleActivity($msg);
+            $this->VMG_AddModuleActivity($msg);
         }
     }
 
@@ -1232,7 +1232,7 @@ class VentilationMoldGuard extends IPSModule
         $changed = [];
         foreach ($this->GetJsonProperty('lowering_targets') as $target) {
             $id = (int) ($target['varID'] ?? 0);
-            if ($this->VariableIsValid($id) && (float) GetValue($id) != $val) {
+            if ($this->VMG_VariableIsValid($id) && (float) GetValue($id) != $val) {
                 $changed[] = $id;
             }
         }
@@ -1248,7 +1248,7 @@ class VentilationMoldGuard extends IPSModule
                 }
                 $this->WriteAttributeString('state', json_encode($jstate));
                 $this->MonitorTemperature(true);
-                $this->AddModuleActivity('changed set temperature of ' . implode(',', $changed) . ' => keep lowering, adjust saved values');
+                $this->VMG_AddModuleActivity('changed set temperature of ' . implode(',', $changed) . ' => keep lowering, adjust saved values');
                 break;
             case self::TEMP_CHANGE_STOP:
                 foreach ($changed as $id) {
@@ -1259,7 +1259,7 @@ class VentilationMoldGuard extends IPSModule
                 $jstate['duration'] = 0;
                 $this->SetCheckTimer(0, $jstate);
                 $this->WriteAttributeString('state', json_encode($jstate));
-                $this->AddModuleActivity('changed set temperature of ' . implode(',', $changed) . ' => stop lowering');
+                $this->VMG_AddModuleActivity('changed set temperature of ' . implode(',', $changed) . ' => stop lowering');
                 break;
             case self::TEMP_CHANGE_IGNORE:
                 break;
@@ -1269,7 +1269,7 @@ class VentilationMoldGuard extends IPSModule
     private function CheckTimer()
     {
         if ($this->IsOperational() == false) {
-            $this->MaintainTimer('CheckTimer', 0);
+            $this->VMG_MaintainTimer('CheckTimer', 0);
             return;
         }
         if (IPS_SemaphoreEnter($this->SemaphoreID, self::SEMAPHORE_TIMEOUT) == false) {
@@ -1282,7 +1282,7 @@ class VentilationMoldGuard extends IPSModule
         $notifications = [];
         $duration = $this->CalcDuration();
         $closureState = $this->GetValue('ClosureState');
-        $msg = 'state=' . $this->GetValueFormattedByIdent('ClosureState');
+        $msg = 'state=' . $this->VMG_GetValueFormattedByIdent('ClosureState');
 
         if ($closureState != self::CLOSURE_CLOSE) {
             $step = $jstate['step'] ?? '';
@@ -1316,7 +1316,7 @@ class VentilationMoldGuard extends IPSModule
                 $max_repetitions = $this->ReadPropertyInteger('max_repetitions');
                 if ($max_repetitions != 0) {
                     $id = $this->ReadPropertyInteger('pause_varID');
-                    $tval = $this->VariableIsValid($id) ? (int) GetValue($id) : $this->ReadPropertyInteger('pause_value');
+                    $tval = $this->VMG_VariableIsValid($id) ? (int) GetValue($id) : $this->ReadPropertyInteger('pause_value');
                     if ($tval > 0) {
                         $repetition = ($jstate['repetition'] ?? 0) + 1;
                         if ($max_repetitions == -1 || $repetition <= $max_repetitions) {
@@ -1344,14 +1344,14 @@ class VentilationMoldGuard extends IPSModule
                 $this->WriteAttributeString('state', json_encode($jstate));
             } else {
                 $msg .= ' => clear timer';
-                $this->MaintainTimer('CheckTimer', 0);
+                $this->VMG_MaintainTimer('CheckTimer', 0);
             }
         }
 
         IPS_SemaphoreLeave($this->SemaphoreID);
 
         $this->SendDebug(__FUNCTION__, $msg, 0);
-        $this->AddModuleActivity($msg);
+        $this->VMG_AddModuleActivity($msg);
 
         foreach ($notifications as $n) {
             $this->RunNotification($n);
@@ -1363,16 +1363,16 @@ class VentilationMoldGuard extends IPSModule
         $params = [
             'instanceID'   => $this->InstanceID,
             'reason'       => $reason,
-            'ClosureState' => $this->GetValueFormattedByIdent('ClosureState'),
+            'ClosureState' => $this->VMG_GetValueFormattedByIdent('ClosureState'),
         ];
         if ($reason == 'Duration') {
             $triggerTime = (int) $this->GetValue('TriggerTime');
             $params['TriggerTime'] = $triggerTime;
-            $params['duration'] = $triggerTime ? $this->seconds2duration(time() - $triggerTime) : '';
+            $params['duration'] = $triggerTime ? $this->VMG_seconds2duration(time() - $triggerTime) : '';
             $targets = [];
             foreach ($this->GetJsonProperty('lowering_targets') as $target) {
                 $id = (int) ($target['varID'] ?? 0);
-                if ($this->VariableIsValid($id)) {
+                if ($this->VMG_VariableIsValid($id)) {
                     $targets[] = $id;
                 }
             }
@@ -1385,7 +1385,7 @@ class VentilationMoldGuard extends IPSModule
             $params[$k] = is_bool($v) ? ($v ? 'true' : 'false') : (string) $v;
         }
         if (@$this->GetIDForIdent('RiskOfMold')) {
-            $params['RiskOfMoldText'] = $this->GetValueFormattedByIdent('RiskOfMold');
+            $params['RiskOfMoldText'] = $this->VMG_GetValueFormattedByIdent('RiskOfMold');
         }
         return $params;
     }
@@ -1411,7 +1411,7 @@ class VentilationMoldGuard extends IPSModule
     {
         $state = $this->GetValue('ClosureState') == self::CLOSURE_TILT ? 'tilt' : 'open';
         $outsideID = $this->ReadPropertyInteger('outside_temp_varID');
-        $hasOutside = $this->VariableIsValid($outsideID);
+        $hasOutside = $this->VMG_VariableIsValid($outsideID);
         $temp = $hasOutside ? (float) GetValue($outsideID) : 0.0;
         foreach ($this->GetJsonProperty('durations') as $duration) {
             $condition = $duration['condition'] ?? '';
@@ -1483,13 +1483,13 @@ class VentilationMoldGuard extends IPSModule
         }
         if (function_exists('ECHOREMOTE_TextToSpeech') == false) {
             $this->SendDebug(__FUNCTION__, 'module "Echo Remote" not installed', 0);
-            $this->AddModuleActivity('announcement not possible: module "Echo Remote" is not installed');
+            $this->VMG_AddModuleActivity('announcement not possible: module "Echo Remote" is not installed');
             return false;
         }
         $ok = false;
         foreach ($this->GetJsonProperty('tts_devices') as $dev) {
             $id = (int) ($dev['instanceID'] ?? 0);
-            if ($this->IsValidID($id) == false || IPS_InstanceExists($id) == false) {
+            if ($this->VMG_IsValidID($id) == false || IPS_InstanceExists($id) == false) {
                 continue;
             }
             $volume = (int) ($dev['volume'] ?? 0);
@@ -1503,10 +1503,10 @@ class VentilationMoldGuard extends IPSModule
                 $r = false;
                 $this->SendDebug(__FUNCTION__, 'echo ' . $id . ': ' . $e->getMessage(), 0);
             }
-            $this->SendDebug(__FUNCTION__, 'echo ' . $id . ' volume=' . $volume . ' => ' . $this->bool2str($r) . ': ' . $text, 0);
+            $this->SendDebug(__FUNCTION__, 'echo ' . $id . ' volume=' . $volume . ' => ' . $this->VMG_bool2str($r) . ': ' . $text, 0);
             $ok = $ok || (bool) $r;
         }
-        $this->AddModuleActivity('announcement: ' . $text . ($ok ? '' : ' (failed)'));
+        $this->VMG_AddModuleActivity('announcement: ' . $text . ($ok ? '' : ' (failed)'));
         return $ok;
     }
 
@@ -1618,7 +1618,7 @@ class VentilationMoldGuard extends IPSModule
     private function ReadFloatVar(string $prop): ?float
     {
         $id = $this->ReadPropertyInteger($prop);
-        if ($this->VariableIsValid($id) == false) {
+        if ($this->VMG_VariableIsValid($id) == false) {
             return null;
         }
         $val = (float) GetValue($id);
@@ -1637,7 +1637,7 @@ class VentilationMoldGuard extends IPSModule
         $timeout = $this->ReadPropertyInteger('sensor_timeout') * 60;
         foreach ($this->SensorRanges() as $prop => [$min, $max, $caption]) {
             $id = $this->ReadPropertyInteger($prop);
-            if ($this->VariableIsValid($id) == false) {
+            if ($this->VMG_VariableIsValid($id) == false) {
                 continue;
             }
             if ($prop == 'wall_temp_varID' && $this->ReadPropertyInteger('wall_mode') != self::WALL_MODE_SENSOR) {
@@ -1646,14 +1646,14 @@ class VentilationMoldGuard extends IPSModule
             $val = (float) GetValue($id);
             if ($val < $min || $val > $max) {
                 $status = self::SENSOR_IMPLAUSIBLE;
-                $problems[] = $this->Translate($caption) . ': ' . $this->TranslateFormat('implausible value {value}', ['{value}' => (string) round($val, 2)]);
+                $problems[] = $this->Translate($caption) . ': ' . $this->VMG_TranslateFormat('implausible value {value}', ['{value}' => (string) round($val, 2)]);
                 continue;
             }
             if ($timeout > 0) {
                 $updated = (int) (IPS_GetVariable($id)['VariableUpdated'] ?? 0);
                 if ($updated > 0 && time() - $updated > $timeout) {
                     $status = max($status, self::SENSOR_STALE);
-                    $problems[] = $this->Translate($caption) . ': ' . $this->TranslateFormat('no update since {time}', ['{time}' => date('d.m.Y H:i', $updated)]);
+                    $problems[] = $this->Translate($caption) . ': ' . $this->VMG_TranslateFormat('no update since {time}', ['{time}' => date('d.m.Y H:i', $updated)]);
                 }
             }
         }
@@ -1994,11 +1994,11 @@ class VentilationMoldGuard extends IPSModule
                 // Ende: Feuchte wieder nahe Ausgangswert bzw. unter Richtwert, spätestens nach 3 h
                 if ($phiNow <= $base + 3 || $phiNow <= $this->GetIndoorHumidityMax() || $now - (int) $c['peak']['since'] > 3 * 3600) {
                     unset($c['peak']);
-                    $this->AddModuleActivity(sprintf('humidity peak ended (%.2f %%)', $phiNow));
+                    $this->VMG_AddModuleActivity(sprintf('humidity peak ended (%.2f %%)', $phiNow));
                 }
             } elseif ($phiNow - $minRh >= $this->ReadPropertyFloat('peak_rise')) {
                 $c['peak'] = ['since' => $now, 'base' => $minRh];
-                $this->AddModuleActivity(sprintf('humidity peak detected (%.2f %% -> %.2f %%)', $minRh, $phiNow));
+                $this->VMG_AddModuleActivity(sprintf('humidity peak detected (%.2f %% -> %.2f %%)', $minRh, $phiNow));
                 $peakNew = true;
             }
             $peakActive = isset($c['peak']);
@@ -2079,14 +2079,14 @@ class VentilationMoldGuard extends IPSModule
         }
         $sensorStatus = (int) $v['SensorStatus'];
         if ($sensorStatus != self::SENSOR_OK && (int) ($c['sensorStatus'] ?? self::SENSOR_OK) == self::SENSOR_OK) {
-            $this->AddModuleActivity('sensor problem: ' . ($v['SensorProblems'] ?? ''));
+            $this->VMG_AddModuleActivity('sensor problem: ' . ($v['SensorProblems'] ?? ''));
             if ($suspended == false) {
                 $notifications[] = 'SensorFault';
             }
         }
         $c['sensorStatus'] = $sensorStatus;
         if ($risk !== null && $risk != (int) ($c['risk'] ?? -1)) {
-            $this->AddModuleActivity('risk of mold changed to ' . $risk . sprintf(' (surface humidity %.2f %%)', $v['WallSurfaceHumidity'] ?? 0));
+            $this->VMG_AddModuleActivity('risk of mold changed to ' . $risk . sprintf(' (surface humidity %.2f %%)', $v['WallSurfaceHumidity'] ?? 0));
         }
 
         $c = array_merge($c, [
@@ -2113,42 +2113,42 @@ class VentilationMoldGuard extends IPSModule
         ];
         foreach ($floatIdents as $ident) {
             if (isset($v[$ident])) {
-                $this->SetValueIfChanged($ident, round((float) $v[$ident], 2));
+                $this->VMG_SetValueIfChanged($ident, round((float) $v[$ident], 2));
             }
         }
         if (isset($v['RiskOfMold'])) {
-            $this->SetValueIfChanged('RiskOfMold', (int) $v['RiskOfMold']);
-            $this->SetValueIfChanged('CriticalHours24h', round($crit24 / 3600, 2));
-            $this->SetValueIfChanged('CriticalHours7d', round($crit7d / 3600, 2));
+            $this->VMG_SetValueIfChanged('RiskOfMold', (int) $v['RiskOfMold']);
+            $this->VMG_SetValueIfChanged('CriticalHours24h', round($crit24 / 3600, 2));
+            $this->VMG_SetValueIfChanged('CriticalHours7d', round($crit7d / 3600, 2));
         }
-        $this->SetValueIfChanged('SensorStatus', $sensorStatus);
+        $this->VMG_SetValueIfChanged('SensorStatus', $sensorStatus);
         if ($this->ReadPropertyBoolean('with_peak_detection')) {
-            $this->SetValueIfChanged('HumidityPeak', $peakActive);
+            $this->VMG_SetValueIfChanged('HumidityPeak', $peakActive);
         }
         if (isset($v['RiskOfMold'])) {
-            $this->SetValueIfChanged('CriticalDays7d', $critDays);
-            $this->SetValueIfChanged('LongTermMoldWarning', $longTerm);
+            $this->VMG_SetValueIfChanged('CriticalDays7d', $critDays);
+            $this->VMG_SetValueIfChanged('LongTermMoldWarning', $longTerm);
         }
         if (isset($v['MinimumInsulation'])) {
-            $this->SetValueIfChanged('MinimumInsulation', (bool) $v['MinimumInsulation']);
+            $this->VMG_SetValueIfChanged('MinimumInsulation', (bool) $v['MinimumInsulation']);
         }
         if (isset($v['ReduceHumidityPossible'])) {
-            $this->SetValueIfChanged('ReduceHumidityPossible', (bool) $v['ReduceHumidityPossible']);
+            $this->VMG_SetValueIfChanged('ReduceHumidityPossible', (bool) $v['ReduceHumidityPossible']);
         }
         if ($this->ReadPropertyBoolean('with_energy')) {
-            $this->SetValueIfChanged('HeatLossEnergyToday', round($energyToday, 2));
-            $this->SetValueIfChanged('HeatLossEnergyVentilation', round($energyEvent, 2));
+            $this->VMG_SetValueIfChanged('HeatLossEnergyToday', round($energyToday, 2));
+            $this->VMG_SetValueIfChanged('HeatLossEnergyVentilation', round($energyEvent, 2));
         }
         if ($this->ReadPropertyBoolean('with_advice')) {
             $advice = $this->CalcVentilationAdvice($v, $closure, $triggerTime);
             if ($advice !== null) {
-                $this->SetValueIfChanged('VentilationAdvice', $advice);
+                $this->VMG_SetValueIfChanged('VentilationAdvice', $advice);
                 $this->HandleAnnouncements($advice, $v, $closure, $triggerTime, $suspended);
             }
         }
 
         foreach ($notifications as $reason) {
-            $this->AddModuleActivity('notification ' . $reason);
+            $this->VMG_AddModuleActivity('notification ' . $reason);
             $this->RunNotification($this->BuildNotification($reason));
         }
     }
