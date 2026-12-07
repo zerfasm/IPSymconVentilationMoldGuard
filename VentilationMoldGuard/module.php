@@ -75,6 +75,10 @@ class VentilationMoldGuard extends IPSModule
     public const ROOM_CELLAR = 3;
     public const ROOM_CUSTOM = 4;
 
+    public const VENT_STATUS_NOT_NEEDED = 0;  // Raumfeuchte heute durchgehend unter dem Richtwert
+    public const VENT_STATUS_PENDING = 1;     // Feuchte war erhöht, noch keine ausreichende Lüftung
+    public const VENT_STATUS_DONE = 2;        // heute ausreichend gelüftet
+
     public const SENSOR_OK = 0;
     public const SENSOR_STALE = 1;
     public const SENSOR_IMPLAUSIBLE = 2;
@@ -511,9 +515,10 @@ class VentilationMoldGuard extends IPSModule
             ['Value' => self::SENSOR_IMPLAUSIBLE, 'Name' => 'Unplausibler Wert', 'Color' => 0xE00000],
         ]);
         $this->VMG_MaintainProfile('VMG.Count', VARIABLETYPE_INTEGER, '', ' ×', 0, 20, 1, 0, 'Window');
-        $this->VMG_MaintainProfile('VMG.Sufficient', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Ok', [
-            ['Value' => false, 'Name' => 'Nein', 'Color' => 0xFF8000],
-            ['Value' => true, 'Name' => 'Ja', 'Color' => 0x00A000],
+        $this->VMG_MaintainProfile('VMG.VentilationStatus', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Ok', [
+            ['Value' => self::VENT_STATUS_NOT_NEEDED, 'Name' => 'Nicht nötig', 'Color' => 0x00A000],
+            ['Value' => self::VENT_STATUS_PENDING, 'Name' => 'Noch offen', 'Color' => 0xFF8000],
+            ['Value' => self::VENT_STATUS_DONE, 'Name' => 'Ja, ausreichend gelüftet', 'Color' => 0x00A000],
         ]);
         $this->VMG_MaintainProfile('VMG.Days', VARIABLETYPE_INTEGER, '', $this->Translate(' Tage'), 0, 7, 1, 0, 'Calendar');
         $this->VMG_MaintainProfile('VMG.ClosureState', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Window', [
@@ -575,7 +580,8 @@ class VentilationMoldGuard extends IPSModule
         $this->MaintainVariable('LastVentilation', 'Letzte Lüftung (Beginn)', VARIABLETYPE_INTEGER, '~UnixTimestamp', 7, $hasWindows);
         $this->MaintainVariable('LastVentilationDuration', 'Letzte Lüftung (Dauer)', VARIABLETYPE_FLOAT, 'VMG.Minutes', 8, $hasWindows);
         $this->MaintainVariable('VentilationDurationToday', 'Lüftungsdauer heute', VARIABLETYPE_FLOAT, 'VMG.Minutes', 9, $hasWindows);
-        $this->MaintainVariable('VentilationSufficientToday', 'Heute ausreichend gelüftet', VARIABLETYPE_BOOLEAN, 'VMG.Sufficient', 14, $hasWindows);
+        $this->MaintainVariable('VentilationSufficientToday', '', VARIABLETYPE_BOOLEAN, '', 0, false); // ersetzt durch VentilationStatusToday (v1.1.1)
+        $this->MaintainVariable('VentilationStatusToday', 'Heute ausreichend gelüftet', VARIABLETYPE_INTEGER, 'VMG.VentilationStatus', 14, $hasWindows);
         $this->MaintainVariable('WindowOpenTooLong', 'Fenster zu lange offen', VARIABLETYPE_BOOLEAN, 'VMG.Alert', 15, $hasWindows && $this->ReadPropertyInteger('open_too_long') > 0);
         $this->MaintainVariable('VentilationOverdue', 'Lange nicht gelüftet', VARIABLETYPE_BOOLEAN, 'VMG.Alert', 16, $hasWindows && $this->ReadPropertyInteger('overdue_hours') > 0);
 
@@ -2261,6 +2267,7 @@ class VentilationMoldGuard extends IPSModule
             $vs['count'] = 0;
             $vs['seconds'] = 0;
             $vs['enough'] = false;
+            $vs['elevated'] = false;
         }
         if (isset($vs['lastEnd']) == false) {
             // Bezugszeitpunkt für "Lange nicht gelüftet", solange noch keine Lüftung gezählt wurde
@@ -2274,7 +2281,13 @@ class VentilationMoldGuard extends IPSModule
         $this->WriteAttributeString('ventilation', json_encode($vs));
         $this->VMG_SetValueIfChanged('VentilationsToday', (int) $vs['count']);
         $this->VMG_SetValueIfChanged('VentilationDurationToday', round(((int) $vs['seconds']) / 60, 2));
-        $this->VMG_SetValueIfChanged('VentilationSufficientToday', (bool) $vs['enough']);
+        $status = self::VENT_STATUS_NOT_NEEDED;
+        if ($vs['enough'] ?? false) {
+            $status = self::VENT_STATUS_DONE;
+        } elseif ($vs['elevated'] ?? false) {
+            $status = self::VENT_STATUS_PENDING;
+        }
+        $this->VMG_SetValueIfChanged('VentilationStatusToday', $status);
     }
 
     /** Tagesreset um 0:00 Uhr */
@@ -2385,6 +2398,16 @@ class VentilationMoldGuard extends IPSModule
         $since = (int) ($vs['openSince'] ?? 0);
 
         $this->CheckVentilationSufficient($vs, $v);
+
+        // Feuchte heute erhöht? (gleiche Schwellen wie "Lüften empfohlen": Raumfeuchte über Richtwert oder Wandfeuchte ab Stufe "Erhöht")
+        if (($vs['elevated'] ?? false) == false && $closure == self::CLOSURE_CLOSE
+            && ((isset($v['IndoorHumidity']) && $v['IndoorHumidity'] > $this->GetIndoorHumidityMax())
+                || (isset($v['WallSurfaceHumidity']) && $v['WallSurfaceHumidity'] >= $this->ReadPropertyFloat('mold_warn_humidity')))) {
+            $vs['elevated'] = true;
+            if (($vs['enough'] ?? false) == false) {
+                $this->VMG_AddModuleActivity(sprintf('Feuchte erhöht (%.2f %%), Lüften heute noch offen', $v['IndoorHumidity'] ?? 0));
+            }
+        }
 
         // Fenster zu lange offen/gekippt (nur in der Heizperiode, einmal je Lüftung)
         $tooLong = false;
