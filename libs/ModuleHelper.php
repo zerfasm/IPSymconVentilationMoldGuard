@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 trait VMGModuleHelper
 {
-    private function MaintainTimer(string $name, int $msec)
+    protected function MaintainTimer(string $name, int $msec)
     {
         $msec = max(0, $msec);
         if ($this->GetTimerInterval($name) != $msec) {
@@ -16,14 +16,14 @@ trait VMGModuleHelper
         }
     }
 
-    private function MaintainStatus(int $status)
+    protected function MaintainStatus(int $status)
     {
         if ($this->GetStatus() != $status) {
             $this->SetStatus($status);
         }
     }
 
-    private function MaintainAction(string $ident, bool $enable)
+    protected function MaintainAction(string $ident, bool $enable)
     {
         if (@$this->GetIDForIdent($ident) == false) {
             return;
@@ -35,24 +35,24 @@ trait VMGModuleHelper
         }
     }
 
-    private function IsValidID($id): bool
+    protected function IsValidID($id): bool
     {
         return is_int($id) && $id >= 10000;
     }
 
-    private function VariableIsValid($id): bool
+    protected function VariableIsValid($id): bool
     {
         return $this->IsValidID($id) && IPS_VariableExists($id);
     }
 
-    private function UnregisterAllReferences()
+    protected function UnregisterAllReferences()
     {
         foreach ($this->GetReferenceList() as $id) {
             $this->UnregisterReference($id);
         }
     }
 
-    private function UnregisterMessagesOfType(int $messageType)
+    protected function UnregisterMessagesOfType(int $messageType)
     {
         foreach ($this->GetMessageList() as $senderID => $messages) {
             foreach ($messages as $message) {
@@ -63,17 +63,17 @@ trait VMGModuleHelper
         }
     }
 
-    private function TranslateFormat(string $text, array $vars = []): string
+    protected function TranslateFormat(string $text, array $vars = []): string
     {
         return strtr($this->Translate($text), $vars);
     }
 
-    private function bool2str($b): string
+    protected function bool2str($b): string
     {
         return $b ? 'true' : 'false';
     }
 
-    private function seconds2duration(int $sec): string
+    protected function seconds2duration(int $sec): string
     {
         $sec = max(0, $sec);
         $d = intdiv($sec, 86400);
@@ -87,13 +87,13 @@ trait VMGModuleHelper
         return $r . sprintf('%02d:%02d:%02d', $h, $m, $s);
     }
 
-    private function GetValueFormattedByIdent(string $ident): string
+    protected function GetValueFormattedByIdent(string $ident): string
     {
         $id = @$this->GetIDForIdent($ident);
         return $id ? (string) GetValueFormatted($id) : '';
     }
 
-    private function SetValueIfChanged(string $ident, $value)
+    protected function SetValueIfChanged(string $ident, $value)
     {
         $id = @$this->GetIDForIdent($ident);
         if ($id == false) {
@@ -104,13 +104,13 @@ trait VMGModuleHelper
         }
     }
 
-    private function PopupMessage(string $msg)
+    protected function PopupMessage(string $msg)
     {
         $this->UpdateFormField('PopupText', 'caption', $msg);
         $this->UpdateFormField('Popup', 'visible', true);
     }
 
-    private function AddModuleActivity(string $msg, int $max = 30)
+    protected function AddModuleActivity(string $msg, int $max = 30)
     {
         $list = @json_decode($this->ReadAttributeString('activity'), true);
         if (is_array($list) == false) {
@@ -125,7 +125,7 @@ trait VMGModuleHelper
      * Variablenprofil anlegen bzw. auf den Sollzustand bringen.
      * Wird bei jedem ApplyChanges() aufgerufen, damit z. B. die Nachkommastellen immer stimmen.
      */
-    private function MaintainProfile(string $name, int $type, string $prefix, string $suffix, $min, $max, $step, int $digits, string $icon, array $associations = [])
+    protected function MaintainProfile(string $name, int $type, string $prefix, string $suffix, $min, $max, $step, int $digits, string $icon, array $associations = [])
     {
         if (IPS_VariableProfileExists($name)) {
             $profile = IPS_GetVariableProfile($name);
@@ -165,7 +165,7 @@ trait VMGModuleHelper
     }
 
     /** sucht in einem Formular-Baum ein Element anhand von "name" und wendet $fn darauf an */
-    private function PatchFormElement(array &$elements, string $name, callable $fn): bool
+    protected function PatchFormElement(array &$elements, string $name, callable $fn): bool
     {
         foreach ($elements as &$element) {
             if (isset($element['name']) && $element['name'] === $name) {
