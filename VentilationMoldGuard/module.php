@@ -111,6 +111,11 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterPropertyString('open_conditions', json_encode([]));
         $this->RegisterPropertyString('tilt_conditions', json_encode([]));
 
+        // Lüftungen zählen und Erinnerungen
+        $this->RegisterPropertyInteger('vent_min_duration', 3);
+        $this->RegisterPropertyInteger('open_too_long', 20);
+        $this->RegisterPropertyInteger('overdue_hours', 8);
+
         // Temperaturabsenkung
         $this->RegisterPropertyBoolean('monitoring_control', false);
         $this->RegisterPropertyInteger('delay_value', 30);
@@ -182,6 +187,10 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterPropertyString('tts_text_done', 'Im Raum {room} ist genug gelüftet. Bitte das Fenster schließen.');
         $this->RegisterPropertyBoolean('tts_on_urgent', false);
         $this->RegisterPropertyString('tts_text_urgent', 'Im Raum {room} sollte jetzt gelüftet werden. Die Luftfeuchte beträgt {humidity} Prozent.');
+        $this->RegisterPropertyBoolean('tts_on_too_long', true);
+        $this->RegisterPropertyString('tts_text_too_long', 'Im Raum {room} ist das Fenster seit {minutes} Minuten offen. Bitte schließen, damit die Wände nicht auskühlen.');
+        $this->RegisterPropertyBoolean('tts_on_overdue', true);
+        $this->RegisterPropertyString('tts_text_overdue', 'Im Raum {room} wurde seit {hours} Stunden nicht gelüftet. Die Luftfeuchte beträgt {humidity} Prozent.');
         $this->RegisterPropertyInteger('tts_repeat', 5);
         $this->RegisterPropertyInteger('tts_repeat_max', 2);
         $this->RegisterPropertyBoolean('tts_quiet_enabled', true);
@@ -200,9 +209,11 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterAttributeString('activity', json_encode([]));
         $this->RegisterAttributeString('calibration', json_encode([]));
         $this->RegisterAttributeString('announce', json_encode([]));
+        $this->RegisterAttributeString('ventilation', json_encode([]));
 
         $this->RegisterTimer('CheckTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "CheckTimer", "");');
         $this->RegisterTimer('ClimateTimer', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "UpdateClimate", "");');
+        $this->RegisterTimer('DailyReset', 0, 'IPS_RequestAction(' . $this->InstanceID . ', "DailyReset", "");');
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
@@ -406,6 +417,7 @@ class VentilationMoldGuard extends IPSModule
         if ($this->CheckModuleConfiguration() != []) {
             $this->StopVentilation('ungültige Konfiguration');
             $this->VMG_MaintainTimer('ClimateTimer', 0);
+            $this->VMG_MaintainTimer('DailyReset', 0);
             $this->VMG_MaintainStatus(self::IS_INVALIDCONFIG);
             return;
         }
@@ -413,6 +425,7 @@ class VentilationMoldGuard extends IPSModule
         if ($this->ReadPropertyBoolean('module_disable')) {
             $this->StopVentilation('Instanz deaktiviert');
             $this->VMG_MaintainTimer('ClimateTimer', 0);
+            $this->VMG_MaintainTimer('DailyReset', 0);
             $this->VMG_MaintainStatus(IS_INACTIVE);
             return;
         }
@@ -427,6 +440,12 @@ class VentilationMoldGuard extends IPSModule
 
         $interval = max(1, $this->ReadPropertyInteger('update_interval'));
         $this->VMG_MaintainTimer('ClimateTimer', $interval * 60 * 1000);
+
+        if ($this->HasWindowConditions()) {
+            $this->DailyReset(); // Tageswerte prüfen und Timer auf 0:00 Uhr stellen
+        } else {
+            $this->VMG_MaintainTimer('DailyReset', 0);
+        }
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $this->RestoreState();
@@ -491,6 +510,11 @@ class VentilationMoldGuard extends IPSModule
             ['Value' => self::SENSOR_STALE, 'Name' => 'Keine Aktualisierung (Ausfall)', 'Color' => 0xFF6000],
             ['Value' => self::SENSOR_IMPLAUSIBLE, 'Name' => 'Unplausibler Wert', 'Color' => 0xE00000],
         ]);
+        $this->VMG_MaintainProfile('VMG.Count', VARIABLETYPE_INTEGER, '', ' ×', 0, 20, 1, 0, 'Window');
+        $this->VMG_MaintainProfile('VMG.Sufficient', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Ok', [
+            ['Value' => false, 'Name' => 'Nein', 'Color' => 0xFF8000],
+            ['Value' => true, 'Name' => 'Ja', 'Color' => 0x00A000],
+        ]);
         $this->VMG_MaintainProfile('VMG.Days', VARIABLETYPE_INTEGER, '', $this->Translate(' Tage'), 0, 7, 1, 0, 'Calendar');
         $this->VMG_MaintainProfile('VMG.ClosureState', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Window', [
             ['Value' => self::CLOSURE_CLOSE, 'Name' => 'Geschlossen'],
@@ -546,6 +570,14 @@ class VentilationMoldGuard extends IPSModule
         $this->VMG_MaintainAction('MonitorVentilation', $monitoring_control);
         $this->MaintainVariable('SuspendNotification', $this->Translate('Benachrichtigung aussetzen'), VARIABLETYPE_BOOLEAN, 'VMG.YesNo', 4, $notification_control);
         $this->VMG_MaintainAction('SuspendNotification', $notification_control);
+
+        $this->MaintainVariable('VentilationsToday', 'Lüftungen heute', VARIABLETYPE_INTEGER, 'VMG.Count', 6, $hasWindows);
+        $this->MaintainVariable('LastVentilation', 'Letzte Lüftung (Beginn)', VARIABLETYPE_INTEGER, '~UnixTimestamp', 7, $hasWindows);
+        $this->MaintainVariable('LastVentilationDuration', 'Letzte Lüftung (Dauer)', VARIABLETYPE_FLOAT, 'VMG.Minutes', 8, $hasWindows);
+        $this->MaintainVariable('VentilationDurationToday', 'Lüftungsdauer heute', VARIABLETYPE_FLOAT, 'VMG.Minutes', 9, $hasWindows);
+        $this->MaintainVariable('VentilationSufficientToday', 'Heute ausreichend gelüftet', VARIABLETYPE_BOOLEAN, 'VMG.Sufficient', 14, $hasWindows);
+        $this->MaintainVariable('WindowOpenTooLong', 'Fenster zu lange offen', VARIABLETYPE_BOOLEAN, 'VMG.Alert', 15, $hasWindows && $this->ReadPropertyInteger('open_too_long') > 0);
+        $this->MaintainVariable('VentilationOverdue', 'Lange nicht gelüftet', VARIABLETYPE_BOOLEAN, 'VMG.Alert', 16, $hasWindows && $this->ReadPropertyInteger('overdue_hours') > 0);
 
         $this->MaintainVariable('SensorStatus', $this->Translate('Sensorstatus'), VARIABLETYPE_INTEGER, 'VMG.SensorStatus', 5, true);
         $this->MaintainVariable('HumidityPeak', $this->Translate('Feuchtespitze (z. B. Duschen) erkannt'), VARIABLETYPE_BOOLEAN, 'VMG.Alert', 13, $this->ReadPropertyBoolean('with_peak_detection'));
@@ -817,6 +849,9 @@ class VentilationMoldGuard extends IPSModule
                 return;
             case 'UpdateClimate':
                 $this->UpdateClimate();
+                return;
+            case 'DailyReset':
+                $this->DailyReset();
                 return;
             case 'RestoreState':
                 $this->RestoreState();
@@ -1264,6 +1299,8 @@ class VentilationMoldGuard extends IPSModule
             $this->SendDebug(__FUNCTION__, $msg, 0);
             $this->VMG_AddModuleActivity($msg);
         }
+
+        $this->TrackVentilation($closureState);
     }
 
     /** Solltemperatur wurde während der Absenkung von außen geändert */
@@ -2191,9 +2228,214 @@ class VentilationMoldGuard extends IPSModule
             }
         }
 
+        $notifications = array_merge($notifications, $this->UpdateVentilationReminders($v, $closure, $suspended));
+
         foreach ($notifications as $reason) {
             $this->VMG_AddModuleActivity('Benachrichtigung ' . $reason);
             $this->RunNotification($this->BuildNotification($reason));
         }
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Lüftungen zählen, "Lange nicht gelüftet", "Fenster zu lange offen"
+    // ------------------------------------------------------------------------------------------------------------
+
+    /** Millisekunden bis kurz nach Mitternacht (Tagesreset) */
+    private function MsecUntilMidnight(): int
+    {
+        $now = time();
+        $next = mktime(0, 0, 5, (int) date('n', $now), (int) date('j', $now) + 1, (int) date('Y', $now));
+        return max(60, $next - $now) * 1000;
+    }
+
+    /** Zustand der Lüftungszählung laden; bei neuem Tag werden die Tageswerte zurückgesetzt */
+    private function GetVentilationState(): array
+    {
+        $vs = $this->GetJsonAttribute('ventilation');
+        $today = date('Ymd');
+        if (($vs['day'] ?? '') != $today) {
+            if (isset($vs['day'])) {
+                $this->VMG_AddModuleActivity(sprintf('Tageswerte zurückgesetzt (gestern %d Lüftungen, %.2f min)', (int) ($vs['count'] ?? 0), ((int) ($vs['seconds'] ?? 0)) / 60));
+            }
+            $vs['day'] = $today;
+            $vs['count'] = 0;
+            $vs['seconds'] = 0;
+            $vs['enough'] = false;
+        }
+        if (isset($vs['lastEnd']) == false) {
+            // Bezugszeitpunkt für "Lange nicht gelüftet", solange noch keine Lüftung gezählt wurde
+            $vs['lastEnd'] = time();
+        }
+        return $vs;
+    }
+
+    private function SaveVentilationState(array $vs)
+    {
+        $this->WriteAttributeString('ventilation', json_encode($vs));
+        $this->VMG_SetValueIfChanged('VentilationsToday', (int) $vs['count']);
+        $this->VMG_SetValueIfChanged('VentilationDurationToday', round(((int) $vs['seconds']) / 60, 2));
+        $this->VMG_SetValueIfChanged('VentilationSufficientToday', (bool) $vs['enough']);
+    }
+
+    /** Tagesreset um 0:00 Uhr */
+    private function DailyReset()
+    {
+        if ($this->HasWindowConditions() == false || IPS_SemaphoreEnter($this->SemaphoreID . '_vent', self::SEMAPHORE_TIMEOUT) == false) {
+            $this->VMG_MaintainTimer('DailyReset', 0);
+            return;
+        }
+        $this->SaveVentilationState($this->GetVentilationState());
+        IPS_SemaphoreLeave($this->SemaphoreID . '_vent');
+        $this->VMG_MaintainTimer('DailyReset', $this->MsecUntilMidnight());
+    }
+
+    /**
+     * "Ausreichend gelüftet": empfohlene Stoßlüftungsdauer bei offenem Fenster erreicht
+     * oder Feuchte-Kriterium von "Lüften fertig" erfüllt (70 % des Feuchteüberschusses abgeführt)
+     */
+    private function CheckVentilationSufficient(array &$vs, ?array $v = null)
+    {
+        $since = (int) ($vs['openSince'] ?? 0);
+        if ($since == 0 || ($vs['reached'] ?? false)) {
+            return;
+        }
+        $elapsed = time() - $since;
+        $ok = false;
+        $te = $this->ReadFloatVar('outside_temp_varID');
+        if (($vs['wasOpen'] ?? false) && $te !== null && $elapsed >= VMGBuildingPhysics::RecommendedVentilationDuration($te) * 60) {
+            $ok = true;
+        }
+        if ($ok == false && $v !== null && $elapsed >= 180 && isset($v['AbsStart'], $v['IndoorAbsoluteHumidity'], $v['OutsideAbsoluteHumidity'])) {
+            $surplus = $v['AbsStart'] - $v['OutsideAbsoluteHumidity'];
+            $ok = $surplus > 1.0 && $v['AbsStart'] - $v['IndoorAbsoluteHumidity'] >= 0.7 * $surplus;
+        }
+        if ($ok) {
+            $vs['reached'] = true;
+            if (($vs['enough'] ?? false) == false) {
+                $vs['enough'] = true;
+                $this->VMG_AddModuleActivity('Heute ausreichend gelüftet');
+            }
+        }
+    }
+
+    /** Fensterzustand auswerten: Lüftungsbeginn merken, beim Schließen zählen */
+    private function TrackVentilation(int $closure)
+    {
+        if ($this->HasWindowConditions() == false || IPS_SemaphoreEnter($this->SemaphoreID . '_vent', self::SEMAPHORE_TIMEOUT) == false) {
+            return;
+        }
+        $vs = $this->GetVentilationState();
+        $now = time();
+        $since = (int) ($vs['openSince'] ?? 0);
+        $msg = '';
+        if ($closure != self::CLOSURE_CLOSE) {
+            if ($since == 0) {
+                $vs['openSince'] = $now;
+                $vs['reached'] = false;
+                $vs['wasOpen'] = false;
+                $vs['tooLong'] = false;
+            }
+            if ($closure == self::CLOSURE_OPEN) {
+                $vs['wasOpen'] = true;
+            }
+        } elseif ($since > 0) {
+            $this->CheckVentilationSufficient($vs);
+            $dur = max(0, $now - $since);
+            $minSec = max(0, $this->ReadPropertyInteger('vent_min_duration')) * 60;
+            if ($dur >= $minSec) {
+                $vs['count'] = (int) $vs['count'] + 1;
+                $vs['seconds'] = (int) $vs['seconds'] + $dur;
+                $vs['lastEnd'] = $now;
+                $vs['overdueNotified'] = false;
+                $vs['overdueSpoken'] = false;
+                $this->VMG_SetValueIfChanged('LastVentilation', $since);
+                $this->VMG_SetValueIfChanged('LastVentilationDuration', round($dur / 60, 2));
+                $msg = sprintf('Lüftung gezählt: %s Uhr, %.2f min (heute %d)', date('H:i', $since), $dur / 60, $vs['count']);
+            } else {
+                $msg = sprintf('Fenster nur %.2f min offen, nicht als Lüftung gezählt', $dur / 60);
+            }
+            $vs['openSince'] = 0;
+            $vs['reached'] = false;
+            $vs['wasOpen'] = false;
+            $vs['tooLong'] = false;
+            $this->VMG_SetValueIfChanged('WindowOpenTooLong', false);
+        }
+        $this->SaveVentilationState($vs);
+        IPS_SemaphoreLeave($this->SemaphoreID . '_vent');
+        if ($msg != '') {
+            $this->SendDebug(__FUNCTION__, $msg, 0);
+            $this->VMG_AddModuleActivity($msg);
+        }
+    }
+
+    /**
+     * Zyklisch (Berechnungsintervall): "ausreichend gelüftet", "Fenster zu lange offen", "Lange nicht gelüftet".
+     * Liefert die auszulösenden Benachrichtigungsgründe.
+     */
+    private function UpdateVentilationReminders(array $v, int $closure, bool $suspended): array
+    {
+        if ($this->HasWindowConditions() == false || IPS_SemaphoreEnter($this->SemaphoreID . '_vent', self::SEMAPHORE_TIMEOUT) == false) {
+            return [];
+        }
+        $vs = $this->GetVentilationState();
+        $now = time();
+        $reasons = [];
+        $speak = [];
+        $hasEcho = $this->GetJsonProperty('tts_devices') != [];
+        $since = (int) ($vs['openSince'] ?? 0);
+
+        $this->CheckVentilationSufficient($vs, $v);
+
+        // Fenster zu lange offen/gekippt (nur in der Heizperiode, einmal je Lüftung)
+        $tooLong = false;
+        $limitMin = $this->ReadPropertyInteger('open_too_long');
+        $heating = isset($v['OutsideTemperature']) && $v['OutsideTemperature'] < $this->ReadPropertyFloat('heating_limit');
+        if ($limitMin > 0 && $closure != self::CLOSURE_CLOSE && $since > 0 && $heating && $now - $since >= $limitMin * 60) {
+            $tooLong = true;
+            if (($vs['tooLong'] ?? false) == false) {
+                $vs['tooLong'] = true;
+                $this->VMG_AddModuleActivity(sprintf('Fenster seit %d min offen (Heizperiode)', round(($now - $since) / 60)));
+                if ($suspended == false) {
+                    $reasons[] = 'WindowOpenTooLong';
+                    if ($hasEcho && $this->ReadPropertyBoolean('tts_on_too_long')) {
+                        $speak[] = $this->BuildSpeechText($this->ReadPropertyString('tts_text_too_long'), $v, $since);
+                    }
+                }
+            }
+        }
+        $this->VMG_SetValueIfChanged('WindowOpenTooLong', $tooLong);
+
+        // Lange nicht gelüftet: seit X Stunden keine gezählte Lüftung und Raumfeuchte über dem Richtwert
+        $overdue = false;
+        $hours = $this->ReadPropertyInteger('overdue_hours');
+        $lastEnd = (int) $vs['lastEnd'];
+        if ($hours > 0 && $closure == self::CLOSURE_CLOSE && isset($v['IndoorHumidity'])
+            && $now - $lastEnd >= $hours * 3600 && $v['IndoorHumidity'] > $this->GetIndoorHumidityMax()) {
+            $overdue = true;
+            if (($vs['overdueNotified'] ?? false) == false) {
+                $vs['overdueNotified'] = true;
+                $this->VMG_AddModuleActivity(sprintf('Lange nicht gelüftet (seit %d h, Raumfeuchte %.2f %%)', intdiv($now - $lastEnd, 3600), $v['IndoorHumidity']));
+                if ($suspended == false) {
+                    $reasons[] = 'VentilationOverdue';
+                }
+            }
+            // Ansage einmal je Zeitraum; fällt sie in die Ruhezeit, kommt sie danach
+            if (($vs['overdueSpoken'] ?? false) == false && $suspended == false && $this->IsQuietTime() == false) {
+                $vs['overdueSpoken'] = true;
+                if ($hasEcho && $this->ReadPropertyBoolean('tts_on_overdue')) {
+                    $text = $this->BuildSpeechText($this->ReadPropertyString('tts_text_overdue'), $v, 0);
+                    $speak[] = strtr($text, ['{hours}' => (string) intdiv($now - $lastEnd, 3600)]);
+                }
+            }
+        }
+        $this->VMG_SetValueIfChanged('VentilationOverdue', $overdue);
+
+        $this->SaveVentilationState($vs);
+        IPS_SemaphoreLeave($this->SemaphoreID . '_vent');
+
+        foreach ($speak as $text) {
+            $this->Speak($text);
+        }
+        return $reasons;
     }
 }

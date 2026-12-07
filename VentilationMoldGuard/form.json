@@ -477,6 +477,44 @@
         },
         {
             "type": "ExpansionPanel",
+            "caption": "Lüftungen zählen und Erinnerungen",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Nur wirksam, wenn oben eine Fensterbedingung festgelegt ist. Zähler, Lüftungsdauer und \"Heute ausreichend gelüftet\" werden um 0:00 Uhr zurückgesetzt. Die einzelnen Zeiten zeigt die Archivierung der Variable \"Letzte Lüftung (Beginn)\"."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "vent_min_duration",
+                    "caption": "Als Lüftung zählen ab einer Öffnungsdauer von",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 30,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "open_too_long",
+                    "caption": "Warnung \"Fenster zu lange offen\" nach (nur Heizperiode, 0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 240,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "overdue_hours",
+                    "caption": "Erinnerung \"Lange nicht gelüftet\" nach (nur wenn Raumfeuchte über dem Richtwert, 0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 48,
+                    "suffix": " h"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
             "caption": "Temperaturabsenkung beim Lüften",
             "expanded": false,
             "items": [
@@ -918,8 +956,30 @@
                     "width": "800px"
                 },
                 {
+                    "type": "CheckBox",
+                    "name": "tts_on_too_long",
+                    "caption": "Ansage \"Fenster zu lange offen\""
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_too_long",
+                    "caption": "Text \"Fenster zu lange offen\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_overdue",
+                    "caption": "Ansage \"Lange nicht gelüftet\" (einmal, nach der Ruhezeit nachgeholt)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_overdue",
+                    "caption": "Text \"Lange nicht gelüftet\"",
+                    "width": "800px"
+                },
+                {
                     "type": "Label",
-                    "caption": "Platzhalter: {room} (Raum), {humidity} (Raumfeuchte %), {wallhumidity} (Wandfeuchte %), {temperature} (°C), {minutes} (Fenster offen seit Minuten)"
+                    "caption": "Platzhalter: {room} (Raum), {humidity} (Raumfeuchte %), {wallhumidity} (Wandfeuchte %), {temperature} (°C), {minutes} (Fenster offen seit Minuten), {hours} (Stunden seit der letzten Lüftung, nur bei \"Lange nicht gelüftet\")"
                 },
                 {
                     "type": "CheckBox",
