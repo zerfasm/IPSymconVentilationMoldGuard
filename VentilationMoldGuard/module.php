@@ -471,46 +471,46 @@ class VentilationMoldGuard extends IPSModule
     private function InstallProfiles()
     {
         $this->VMG_MaintainProfile('VMG.YesNo', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, '', [
-            ['Wert' => false, 'Name' => 'Nein'],
-            ['Wert' => true, 'Name' => 'Ja'],
+            ['Value' => false, 'Name' => 'Nein'],
+            ['Value' => true, 'Name' => 'Ja'],
         ]);
         $this->VMG_MaintainProfile('VMG.ReduceHumidityPossible', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Window', [
-            ['Wert' => false, 'Name' => 'Nein', 'Color' => 0xFF8000],
-            ['Wert' => true, 'Name' => 'Ja', 'Color' => 0x00A000],
+            ['Value' => false, 'Name' => 'Nein', 'Color' => 0xFF8000],
+            ['Value' => true, 'Name' => 'Ja', 'Color' => 0x00A000],
         ]);
         $this->VMG_MaintainProfile('VMG.MinimumInsulation', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Shutter', [
-            ['Wert' => false, 'Name' => 'nicht erfüllt', 'Color' => 0xE00000],
-            ['Wert' => true, 'Name' => 'erfüllt', 'Color' => 0x00A000],
+            ['Value' => false, 'Name' => 'nicht erfüllt', 'Color' => 0xE00000],
+            ['Value' => true, 'Name' => 'erfüllt', 'Color' => 0x00A000],
         ]);
         $this->VMG_MaintainProfile('VMG.Alert', VARIABLETYPE_BOOLEAN, '', '', 0, 0, 0, 0, 'Warning', [
-            ['Wert' => false, 'Name' => 'Nein', 'Color' => 0x00A000],
-            ['Wert' => true, 'Name' => 'Aktiv', 'Color' => 0xFF6000],
+            ['Value' => false, 'Name' => 'Nein', 'Color' => 0x00A000],
+            ['Value' => true, 'Name' => 'Aktiv', 'Color' => 0xFF6000],
         ]);
         $this->VMG_MaintainProfile('VMG.SensorStatus', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Network', [
-            ['Wert' => self::SENSOR_OK, 'Name' => 'OK', 'Color' => 0x00A000],
-            ['Wert' => self::SENSOR_STALE, 'Name' => 'Keine Aktualisierung (Ausfall)', 'Color' => 0xFF6000],
-            ['Wert' => self::SENSOR_IMPLAUSIBLE, 'Name' => 'Unplausibler Wert', 'Color' => 0xE00000],
+            ['Value' => self::SENSOR_OK, 'Name' => 'OK', 'Color' => 0x00A000],
+            ['Value' => self::SENSOR_STALE, 'Name' => 'Keine Aktualisierung (Ausfall)', 'Color' => 0xFF6000],
+            ['Value' => self::SENSOR_IMPLAUSIBLE, 'Name' => 'Unplausibler Wert', 'Color' => 0xE00000],
         ]);
         $this->VMG_MaintainProfile('VMG.Days', VARIABLETYPE_INTEGER, '', $this->Translate(' Tage'), 0, 7, 1, 0, 'Calendar');
         $this->VMG_MaintainProfile('VMG.ClosureState', VARIABLETYPE_INTEGER, '', '', 0, 2, 0, 0, 'Window', [
-            ['Wert' => self::CLOSURE_CLOSE, 'Name' => 'Geschlossen'],
-            ['Wert' => self::CLOSURE_TILT, 'Name' => 'Gekippt'],
-            ['Wert' => self::CLOSURE_OPEN, 'Name' => 'Offen'],
+            ['Value' => self::CLOSURE_CLOSE, 'Name' => 'Geschlossen'],
+            ['Value' => self::CLOSURE_TILT, 'Name' => 'Gekippt'],
+            ['Value' => self::CLOSURE_OPEN, 'Name' => 'Offen'],
         ]);
         $this->VMG_MaintainProfile('VMG.MoldRisk', VARIABLETYPE_INTEGER, '', '', 0, 4, 0, 0, 'Warning', [
-            ['Wert' => self::RISK_NONE, 'Name' => 'Keins', 'Color' => 0x00A000],
-            ['Wert' => self::RISK_LOW, 'Name' => 'Gering', 'Color' => 0x9ACD32],
-            ['Wert' => self::RISK_ELEVATED, 'Name' => 'Erhöht', 'Color' => 0xFFC000],
-            ['Wert' => self::RISK_HIGH, 'Name' => 'Hoch', 'Color' => 0xFF6000],
-            ['Wert' => self::RISK_CONDENSATION, 'Name' => 'Tauwasser', 'Color' => 0xE00000],
+            ['Value' => self::RISK_NONE, 'Name' => 'Keins', 'Color' => 0x00A000],
+            ['Value' => self::RISK_LOW, 'Name' => 'Gering', 'Color' => 0x9ACD32],
+            ['Value' => self::RISK_ELEVATED, 'Name' => 'Erhöht', 'Color' => 0xFFC000],
+            ['Value' => self::RISK_HIGH, 'Name' => 'Hoch', 'Color' => 0xFF6000],
+            ['Value' => self::RISK_CONDENSATION, 'Name' => 'Tauwasser', 'Color' => 0xE00000],
         ]);
         $this->VMG_MaintainProfile('VMG.VentilationAdvice', VARIABLETYPE_INTEGER, '', '', 0, 5, 0, 0, 'Ventilation', [
-            ['Wert' => self::ADVICE_NONE, 'Name' => 'Nicht nötig', 'Color' => 0x00A000],
-            ['Wert' => self::ADVICE_RECOMMENDED, 'Name' => 'Lüften empfohlen', 'Color' => 0xFFC000],
-            ['Wert' => self::ADVICE_URGENT, 'Name' => 'Lüften dringend', 'Color' => 0xE00000],
-            ['Wert' => self::ADVICE_NOT_USEFUL, 'Name' => 'Lüften nicht sinnvoll (außen feuchter)', 'Color' => 0x808080],
-            ['Wert' => self::ADVICE_RUNNING, 'Name' => 'Lüftung läuft', 'Color' => 0x3080FF],
-            ['Wert' => self::ADVICE_CLOSE, 'Name' => 'Fenster schließen', 'Color' => 0xFF6000],
+            ['Value' => self::ADVICE_NONE, 'Name' => 'Nicht nötig', 'Color' => 0x00A000],
+            ['Value' => self::ADVICE_RECOMMENDED, 'Name' => 'Lüften empfohlen', 'Color' => 0xFFC000],
+            ['Value' => self::ADVICE_URGENT, 'Name' => 'Lüften dringend', 'Color' => 0xE00000],
+            ['Value' => self::ADVICE_NOT_USEFUL, 'Name' => 'Lüften nicht sinnvoll (außen feuchter)', 'Color' => 0x808080],
+            ['Value' => self::ADVICE_RUNNING, 'Name' => 'Lüftung läuft', 'Color' => 0x3080FF],
+            ['Value' => self::ADVICE_CLOSE, 'Name' => 'Fenster schließen', 'Color' => 0xFF6000],
         ]);
 
         // alle Float-Profile mit 2 Nachkommastellen
