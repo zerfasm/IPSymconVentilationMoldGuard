@@ -5,7 +5,7 @@
 # Lüftung & Schimmelschutz (VentilationMoldGuard)
 
 IP-Symcon-Modul zur Überwachung von Lüftung, Raumklima und Schimmelrisiko eines Raumes.
-Weiterentwicklung von [VentilationMonitoring](https://github.com/demel42/IPSymconVentilationMonitoring) von Ch. Damsky.
+Weiterentwicklung von [VentilationMonitoring](https://github.com/zerfasm/IPSymconVentilationMonitoring) von Ch. Damsky.
 
 ## 1. Funktionsumfang
 
