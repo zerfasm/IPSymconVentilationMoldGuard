@@ -1,0 +1,26 @@
+# Versions-Historie
+
+- 1.0 (06.12.2026)
+  - Erstveröffentlichung als eigenständiges Modul "Lüftung & Schimmelschutz" (eigene GUIDs, Präfix VMG), basierend auf VentilationMonitoring 1.8.1
+  - Neu: Wandoberflächentemperatur als Variable
+  - Neu: TF60, TF70, TF80, relative Feuchte an der Wandoberfläche, Sicherheitsabstand zu TF80, max. schimmelsichere Raumfeuchte
+  - Neu: Temperaturfaktor fRsi und Prüfung Mindestwärmeschutz DIN 4108-2 (fRsi >= 0,70)
+  - Neu: Wandmodell wahlweise über U-Wert, RT, fRsi oder Oberflächensensor
+  - Neu: Auswahl der Situation vor der Wand (frei 0,13 / Standard 0,25 / freistehender Schrank 0,50 / Einbauschrank 1,00 / eigener Wert); Berechnung über den Schichtwiderstand der Wand
+  - Neu: optionale Glättung der Außentemperatur (Trägheit der Wand)
+  - Neu: Schimmelrisiko in 5 Stufen nach Oberflächenfeuchte (statt Taupunktabstand), mit Hysterese
+  - Neu: kritische Stunden (24 h / 7 Tage) und Benachrichtigung bei Schimmelrisiko
+  - Neu: Langzeitwarnung (Tage mit >= 12 h über der Schimmelgrenze innerhalb von 7 Tagen)
+  - Neu: Raumtyp (Wohnraum, Schlafzimmer, Bad, Keller, benutzerdefiniert) mit Richtwerten
+  - Neu: Duscherkennung (schneller Feuchteanstieg) mit Lüftungserinnerung
+  - Neu: Sensorüberwachung (Ausfall, unplausible Werte)
+  - Neu: Kalibrierung des Wandmodells per sporadischer Thermometer-Messung (Wandmodell "Messung", Messung übernehmen, Datum gespeichert)
+  - Neu: Luftdruck-Variable optional als auf Meereshöhe reduzierter Wert (QNH) mit Umrechnung über die Höhe
+  - Neu: Lüftungsempfehlung (Raumfeuchte, Oberflächenfeuchte), empfohlene Stoßlüftungsdauer, Trocknungspotenzial
+  - Neu: Lüftungswärmeverlust (Leistung, Energie je Lüftung und Tag), Raumgröße als Fläche und Höhe
+  - Neu: "Lüften fertig" (Feuchte-, Zeit- und Obergrenzen-Kriterium) mit Ansage über Alexa (Echo Remote, mehrere Geräte, Lautstärke, Ruhezeit, Wiederholung) und Benachrichtigung VentilationDone
+  - Neu: Luftdruck optional (Ersatz über Höhe über NN)
+  - Neu: Fensterbedingungen optional (reine Raumklima-Überwachung möglich)
+  - Änderung: alle Float-Variablen mit Profilen mit 2 Nachkommastellen; Rechenwerte werden nicht mehr vorab auf 1 Nachkommastelle gerundet
+  - Änderung: keine Git-Submodule mehr nötig (CommonStubs entfernt), Formular als form.json
+  - Fix: Kalibrierung prüft Mindest-Temperaturdifferenz; Wechsel offen/gekippt startet keine neue Lüftungsphase

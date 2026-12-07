@@ -1,0 +1,1124 @@
+{
+    "elements": [
+        {
+            "type": "CheckBox",
+            "name": "module_disable",
+            "caption": "Disable instance"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Measured values",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "SelectVariable",
+                    "name": "indoor_temp_varID",
+                    "caption": "Indoor temperature",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "indoor_hum_varID",
+                    "caption": "Indoor humidity",
+                    "validVariableTypes": [
+                        1,
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "outside_temp_varID",
+                    "caption": "Outside temperature",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "outside_hum_varID",
+                    "caption": "Outside humidity",
+                    "validVariableTypes": [
+                        1,
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "air_pressure_varID",
+                    "caption": "Air pressure (optional, hPa)",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "air_pressure_sealevel",
+                    "caption": "Air pressure variable is reduced to sea level (QNH, e.g. weather service) - convert with altitude"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "altitude",
+                    "caption": "Altitude above sea level (used without air pressure sensor)",
+                    "digits": 0,
+                    "minimum": -500,
+                    "maximum": 5000,
+                    "suffix": " m"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "update_interval",
+                    "caption": "Recalculation interval",
+                    "digits": 0,
+                    "minimum": 1,
+                    "maximum": 60,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "sensor_timeout",
+                    "caption": "Sensor failure if no update for (0 = off)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "suffix": " min"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Mold protection (wall surface, TF60/TF70/TF80)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_mold_protection",
+                    "caption": "Calculate wall surface temperature and risk of mold"
+                },
+                {
+                    "type": "Select",
+                    "name": "wall_mode",
+                    "caption": "Wall model",
+                    "options": [
+                        {
+                            "caption": "U-value of the outer wall",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Thermal resistance RT of the outer wall",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Temperature factor fRsi",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Measured wall surface temperature (sensor)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Measurement (calibration with thermometer)",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormWall\", $wall_mode);",
+                    "width": "450px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_u_value",
+                    "caption": "U-value of the outer wall",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 5,
+                    "suffix": " W/m²K"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "thermal_resistance",
+                    "caption": "Thermal resistance RT of the outer wall (incl. Rsi and Rse)",
+                    "digits": 3,
+                    "minimum": 0,
+                    "maximum": 20,
+                    "suffix": " m²K/W"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_frsi",
+                    "caption": "Temperature factor fRsi",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "wall_temp_varID",
+                    "caption": "Wall surface temperature (sensor)",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "Select",
+                    "name": "calib_spot",
+                    "caption": "Measuring spot of the thermometer measurement",
+                    "options": [
+                        {
+                            "caption": "Free wall surface",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Outer corner / critical spot",
+                            "value": 1
+                        }
+                    ],
+                    "width": "400px"
+                },
+                {
+                    "type": "Select",
+                    "name": "wall_situation",
+                    "caption": "Situation in front of the wall",
+                    "options": [
+                        {
+                            "caption": "Free wall surface (Rsi 0.13)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Standard for mold check, outer corner, curtain (Rsi 0.25, DIN 4108-2)",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Free-standing cupboard/furniture in front of the wall (Rsi 0.50, DIN 4108-8)",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Built-in cupboard directly at the wall (Rsi 1.00, DIN 4108-8)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Custom Rsi",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormSituation\", $wall_situation);",
+                    "width": "600px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_rsi",
+                    "caption": "Custom internal surface resistance Rsi",
+                    "digits": 2,
+                    "minimum": 0.04,
+                    "maximum": 2,
+                    "suffix": " m²K/W"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Tip: create one instance per critical wall area (e.g. free wall and behind the wardrobe) to monitor both."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "outside_temp_smoothing",
+                    "caption": "Smoothing of outside temperature for the wall model (thermal inertia, 0 = off)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 72,
+                    "suffix": " h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "mold_warn_humidity",
+                    "caption": "Surface humidity for risk level \"Elevated\"",
+                    "digits": 1,
+                    "minimum": 50,
+                    "maximum": 99,
+                    "suffix": " %"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "mold_alarm_humidity",
+                    "caption": "Surface humidity for risk level \"High\" (mold limit)",
+                    "digits": 1,
+                    "minimum": 50,
+                    "maximum": 99,
+                    "suffix": " %"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "critical_hours_limit",
+                    "caption": "Notify if surface humidity is above the mold limit for (within 24 h, 0 = off)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 24,
+                    "suffix": " h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "critical_days_limit",
+                    "caption": "Long-term warning from number of days with critical duration (within 7 days, 0 = off)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 7
+                },
+                {
+                    "type": "Select",
+                    "name": "mold_notify_level",
+                    "caption": "Notify from risk level",
+                    "options": [
+                        {
+                            "caption": "never",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Low",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Elevated",
+                            "value": 2
+                        },
+                        {
+                            "caption": "High",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Condensation",
+                            "value": 4
+                        }
+                    ],
+                    "width": "300px"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Without U-value: choose wall model \"Measurement\" and take over a thermometer measurement in the action area (wall calibration)."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Humidity and ventilation advice",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_calculations",
+                    "caption": "Create variables for dewpoint, absolute and specific humidity"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_reduce_humidity",
+                    "caption": "Provide information for \"Reduce humidity possible\""
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "reduce_humidity_hysteresis",
+                    "caption": "Hysteresis for \"Reduce humidity possible\"",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 5,
+                    "suffix": " g/kg"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_advice",
+                    "caption": "Provide ventilation advice"
+                },
+                {
+                    "type": "Select",
+                    "name": "room_type",
+                    "caption": "Room type",
+                    "options": [
+                        {
+                            "caption": "Living room / kitchen (max. 60 %)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Bedroom (max. 55 %)",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Bathroom (max. 70 %)",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Cellar (max. 65 %)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Custom",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormRoom\", $room_type);",
+                    "width": "400px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "indoor_hum_max",
+                    "caption": "Maximum desired indoor humidity",
+                    "digits": 0,
+                    "minimum": 30,
+                    "maximum": 90,
+                    "suffix": " %"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_peak_detection",
+                    "caption": "Detect humidity peaks (shower, cooking, laundry)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "peak_rise",
+                            "caption": "Rise of humidity by at least",
+                            "digits": 1,
+                            "minimum": 2,
+                            "maximum": 50,
+                            "suffix": " %"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "peak_window",
+                            "caption": "within",
+                            "digits": 0,
+                            "minimum": 1,
+                            "maximum": 60,
+                            "suffix": " min"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Ventilation heat loss (energy)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_energy",
+                    "caption": "Calculate ventilation heat loss"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "room_area",
+                            "caption": "Room area",
+                            "digits": 1,
+                            "minimum": 0,
+                            "maximum": 500,
+                            "suffix": " m²"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "room_height",
+                            "caption": "Room height",
+                            "digits": 2,
+                            "minimum": 1.5,
+                            "maximum": 6,
+                            "suffix": " m"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ach_tilt",
+                    "caption": "Air change rate with tilted window",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 50,
+                    "suffix": " 1/h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ach_open",
+                    "caption": "Air change rate with open window",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 100,
+                    "suffix": " 1/h"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Condition for open window detection",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "SelectCondition",
+                    "name": "open_conditions",
+                    "multi": true
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Condition for tilt window detection",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "SelectCondition",
+                    "name": "tilt_conditions",
+                    "multi": true
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Lower temperature",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "monitoring_control",
+                    "caption": "Variable to control the ventilation monitoring"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Initial delay"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Select",
+                            "name": "delay_timeunit",
+                            "caption": "Time unit",
+                            "options": [
+                                {
+                                    "caption": "Seconds",
+                                    "value": 0
+                                },
+                                {
+                                    "caption": "Minutes",
+                                    "value": 1
+                                },
+                                {
+                                    "caption": "Hours",
+                                    "value": 2
+                                },
+                                {
+                                    "caption": "Days",
+                                    "value": 3
+                                }
+                            ],
+                            "width": "120px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "delay_value",
+                            "caption": "Fix value",
+                            "digits": 0,
+                            "minimum": 0,
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "or",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "delay_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                1
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "heating_limit",
+                    "caption": "Heater off above from (outside)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 30,
+                    "suffix": " °C"
+                },
+                {
+                    "type": "Select",
+                    "name": "lowering_mode",
+                    "caption": "Lowering mode",
+                    "options": [
+                        {
+                            "caption": "Set temperature",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Set trigger",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Call script",
+                            "value": 2
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormLowering\", $lowering_mode);"
+                },
+                {
+                    "type": "RowLayout",
+                    "name": "lowering_temperature",
+                    "caption": "Lowering temperature",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "lowering_temp_value",
+                            "caption": "Fix value",
+                            "digits": 1,
+                            "minimum": 0,
+                            "maximum": 30,
+                            "suffix": " °C",
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "or",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "lowering_temp_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                2
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "lowering_temp_change",
+                    "caption": "Behavior if the set temperature is changed during the lowering phase",
+                    "options": [
+                        {
+                            "caption": "Keep lowering, use set temperature afterwards",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Stop lowering the temperature",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Do nothing",
+                            "value": 2
+                        }
+                    ],
+                    "width": "600px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "lowering_trigger",
+                    "caption": "Trigger value",
+                    "digits": 0
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "lowering_scriptID",
+                    "caption": "Script to lower temperature"
+                },
+                {
+                    "type": "List",
+                    "name": "lowering_targets",
+                    "caption": "Target variables",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "varID",
+                            "caption": "Variable",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    2,
+                                    1
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "durations",
+                    "caption": "Duration of ventilation until notification",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "changeOrder": true,
+                    "sort": {
+                        "column": "max_temp",
+                        "direction": "ascending"
+                    },
+                    "columns": [
+                        {
+                            "name": "max_temp",
+                            "caption": "Upper temperature limit",
+                            "width": "170px",
+                            "add": 18,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 1,
+                                "minimum": -30,
+                                "maximum": 40,
+                                "suffix": " °C"
+                            }
+                        },
+                        {
+                            "name": "condition",
+                            "caption": "Complex condition",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "SelectCondition",
+                                "multi": true
+                            }
+                        },
+                        {
+                            "name": "open",
+                            "caption": "Duration at \"open\"",
+                            "width": "150px",
+                            "add": 10,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "name": "tilt",
+                            "caption": "Duration at \"tilt\"",
+                            "width": "150px",
+                            "add": 30,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "name": "duration_timeunit",
+                            "caption": "Time unit",
+                            "width": "150px",
+                            "add": 1,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Seconds",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "Minutes",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Hours",
+                                        "value": 2
+                                    },
+                                    {
+                                        "caption": "Days",
+                                        "value": 3
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Notification",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "ScriptEditor",
+                    "name": "notice_script",
+                    "caption": "Notification script (window duration, humidity, risk of mold)",
+                    "rowCount": 10
+                },
+                {
+                    "type": "Label",
+                    "caption": "Pause until repeated notification"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Select",
+                            "name": "pause_timeunit",
+                            "caption": "Time unit",
+                            "options": [
+                                {
+                                    "caption": "Seconds",
+                                    "value": 0
+                                },
+                                {
+                                    "caption": "Minutes",
+                                    "value": 1
+                                },
+                                {
+                                    "caption": "Hours",
+                                    "value": 2
+                                },
+                                {
+                                    "caption": "Days",
+                                    "value": 3
+                                }
+                            ],
+                            "width": "120px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "pause_value",
+                            "caption": "Fix value",
+                            "digits": 0,
+                            "minimum": 0,
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "or",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "pause_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                1
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "max_repetitions",
+                    "caption": "Maximum repetitions (-1=infinite)",
+                    "digits": 0,
+                    "minimum": -1
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "notification_control",
+                    "caption": "Variable to suspend notifications"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Announcement via Alexa (Echo Remote)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Requires the module \"Echo Remote\" (Module Store). Spoken when the ventilation is done (window open, ventilation advice \"Close window\")."
+                },
+                {
+                    "type": "List",
+                    "name": "tts_devices",
+                    "caption": "Echo devices",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "instanceID",
+                            "caption": "Echo device (Echo Remote instance)",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectInstance",
+                                "validModules": [
+                                    "{496AB8B5-396A-40E4-AF41-32F4C48AC90D}"
+                                ]
+                            }
+                        },
+                        {
+                            "name": "volume",
+                            "caption": "Volume (0 = unchanged)",
+                            "width": "200px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "suffix": " %"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_room",
+                    "caption": "Room name for announcements (empty = instance name)",
+                    "width": "400px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_done",
+                    "caption": "Announce \"ventilation done\""
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_done",
+                    "caption": "Text \"ventilation done\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "tts_repeat",
+                            "caption": "Repeat while window is still open every",
+                            "digits": 0,
+                            "minimum": 0,
+                            "maximum": 60,
+                            "suffix": " min"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "tts_repeat_max",
+                            "caption": "maximum repetitions",
+                            "digits": 0,
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    ]
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_urgent",
+                    "caption": "Announce \"ventilation urgent\" (window closed)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_urgent",
+                    "caption": "Text \"ventilation urgent\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Placeholders: {room}, {humidity} (indoor %), {wallhumidity} (wall %), {temperature} (°C), {minutes} (window open since)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_quiet_enabled",
+                    "caption": "No announcements during quiet time"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectTime",
+                            "name": "tts_quiet_from",
+                            "caption": "Quiet time from"
+                        },
+                        {
+                            "type": "SelectTime",
+                            "name": "tts_quiet_to",
+                            "caption": "until"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "Button",
+                    "caption": "Check conditions and recalculate",
+                    "onClick": "IPS_RequestAction($id, \"CheckConditions\", \"\");"
+                },
+                {
+                    "type": "Button",
+                    "caption": "Test announcement (Alexa)",
+                    "onClick": "IPS_RequestAction($id, \"TestAnnouncement\", \"\");"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "calib_panel",
+            "caption": "Wall calibration with thermometer",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "How to measure: cold day (outside at least 10 K, better 15 K colder than inside), early morning without sun on the wall, heating running steadily for hours, infrared thermometer with emissivity 0.95, measure the free wall surface (or the critical spot, see setting), not behind furniture or near the radiator."
+                },
+                {
+                    "type": "Label",
+                    "caption": "The module takes the current indoor and outside temperature of the sensors at the moment of taking over."
+                },
+                {
+                    "type": "Label",
+                    "name": "calib_info",
+                    "caption": "No measurement taken over yet.",
+                    "bold": true
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "calib_wall",
+                            "caption": "Measured wall surface temperature",
+                            "digits": 2,
+                            "minimum": -30,
+                            "maximum": 40,
+                            "suffix": " °C"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Take over measurement",
+                            "onClick": "IPS_RequestAction($id, \"ApplyCalibration\", $calib_wall);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Delete calibration",
+                            "onClick": "IPS_RequestAction($id, \"ClearCalibration\", \"\");"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Expert area",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "List",
+                    "name": "calculated_values",
+                    "caption": "Calculated values",
+                    "rowCount": 1,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Name",
+                            "width": "450px"
+                        },
+                        {
+                            "name": "value",
+                            "caption": "Value",
+                            "width": "auto"
+                        }
+                    ],
+                    "values": []
+                },
+                {
+                    "type": "List",
+                    "name": "temperature_values",
+                    "caption": "Saved set temperatures",
+                    "rowCount": 1,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Name",
+                            "width": "auto"
+                        },
+                        {
+                            "name": "current",
+                            "caption": "current",
+                            "width": "150px"
+                        },
+                        {
+                            "name": "saved",
+                            "caption": "saved",
+                            "width": "150px"
+                        }
+                    ],
+                    "values": []
+                },
+                {
+                    "type": "Button",
+                    "caption": "Reset statistics (critical hours, energy)",
+                    "onClick": "IPS_RequestAction($id, \"ResetStatistics\", \"\");"
+                },
+                {
+                    "type": "List",
+                    "name": "activity",
+                    "caption": "Module activity",
+                    "rowCount": 8,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "ts",
+                            "caption": "Time",
+                            "width": "180px"
+                        },
+                        {
+                            "name": "msg",
+                            "caption": "Message",
+                            "width": "auto"
+                        }
+                    ],
+                    "values": []
+                }
+            ]
+        },
+        {
+            "type": "TestCenter"
+        },
+        {
+            "type": "PopupAlert",
+            "name": "Popup",
+            "visible": false,
+            "popup": {
+                "items": [
+                    {
+                        "type": "Label",
+                        "name": "PopupText",
+                        "caption": ""
+                    }
+                ]
+            }
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instance is active"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Instance is inactive"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Invalid configuration (see configuration errors)"
+        }
+    ]
+}

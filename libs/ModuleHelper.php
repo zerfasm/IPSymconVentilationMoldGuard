@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Allgemeine Hilfsfunktionen für IP-Symcon-Module.
+ * Bewusst ohne externe Submodule, damit die Bibliothek eigenständig installierbar ist.
+ */
+trait VMGModuleHelper
+{
+    private function MaintainTimer(string $name, int $msec)
+    {
+        $msec = max(0, $msec);
+        if ($this->GetTimerInterval($name) != $msec) {
+            $this->SetTimerInterval($name, $msec);
+        }
+    }
+
+    private function MaintainStatus(int $status)
+    {
+        if ($this->GetStatus() != $status) {
+            $this->SetStatus($status);
+        }
+    }
+
+    private function MaintainAction(string $ident, bool $enable)
+    {
+        if (@$this->GetIDForIdent($ident) == false) {
+            return;
+        }
+        if ($enable) {
+            $this->EnableAction($ident);
+        } else {
+            $this->DisableAction($ident);
+        }
+    }
+
+    private function IsValidID($id): bool
+    {
+        return is_int($id) && $id >= 10000;
+    }
+
+    private function VariableIsValid($id): bool
+    {
+        return $this->IsValidID($id) && IPS_VariableExists($id);
+    }
+
+    private function UnregisterAllReferences()
+    {
+        foreach ($this->GetReferenceList() as $id) {
+            $this->UnregisterReference($id);
+        }
+    }
+
+    private function UnregisterMessagesOfType(int $messageType)
+    {
+        foreach ($this->GetMessageList() as $senderID => $messages) {
+            foreach ($messages as $message) {
+                if ($message == $messageType) {
+                    $this->UnregisterMessage($senderID, $message);
+                }
+            }
+        }
+    }
+
+    private function TranslateFormat(string $text, array $vars = []): string
+    {
+        return strtr($this->Translate($text), $vars);
+    }
+
+    private function bool2str($b): string
+    {
+        return $b ? 'true' : 'false';
+    }
+
+    private function seconds2duration(int $sec): string
+    {
+        $sec = max(0, $sec);
+        $d = intdiv($sec, 86400);
+        $h = intdiv($sec % 86400, 3600);
+        $m = intdiv($sec % 3600, 60);
+        $s = $sec % 60;
+        $r = '';
+        if ($d > 0) {
+            $r .= $d . 'd ';
+        }
+        return $r . sprintf('%02d:%02d:%02d', $h, $m, $s);
+    }
+
+    private function GetValueFormattedByIdent(string $ident): string
+    {
+        $id = @$this->GetIDForIdent($ident);
+        return $id ? (string) GetValueFormatted($id) : '';
+    }
+
+    private function SetValueIfChanged(string $ident, $value)
+    {
+        $id = @$this->GetIDForIdent($ident);
+        if ($id == false) {
+            return;
+        }
+        if (GetValue($id) !== $value) {
+            $this->SetValue($ident, $value);
+        }
+    }
+
+    private function PopupMessage(string $msg)
+    {
+        $this->UpdateFormField('PopupText', 'caption', $msg);
+        $this->UpdateFormField('Popup', 'visible', true);
+    }
+
+    private function AddModuleActivity(string $msg, int $max = 30)
+    {
+        $list = @json_decode($this->ReadAttributeString('activity'), true);
+        if (is_array($list) == false) {
+            $list = [];
+        }
+        array_unshift($list, ['ts' => time(), 'msg' => $msg]);
+        $list = array_slice($list, 0, $max);
+        $this->WriteAttributeString('activity', json_encode($list));
+    }
+
+    /**
+     * Variablenprofil anlegen bzw. auf den Sollzustand bringen.
+     * Wird bei jedem ApplyChanges() aufgerufen, damit z. B. die Nachkommastellen immer stimmen.
+     */
+    private function MaintainProfile(string $name, int $type, string $prefix, string $suffix, $min, $max, $step, int $digits, string $icon, array $associations = [])
+    {
+        if (IPS_VariableProfileExists($name)) {
+            $profile = IPS_GetVariableProfile($name);
+            if ($profile['ProfileType'] != $type) {
+                IPS_DeleteVariableProfile($name);
+            }
+        }
+        if (IPS_VariableProfileExists($name) == false) {
+            IPS_CreateVariableProfile($name, $type);
+        }
+        IPS_SetVariableProfileText($name, $prefix, $suffix);
+        if ($type != VARIABLETYPE_BOOLEAN) {
+            IPS_SetVariableProfileValues($name, $min, $max, $step);
+        }
+        if ($type == VARIABLETYPE_FLOAT) {
+            IPS_SetVariableProfileDigits($name, $digits);
+        }
+        IPS_SetVariableProfileIcon($name, $icon);
+        if ($associations != []) {
+            $profile = IPS_GetVariableProfile($name);
+            foreach ($profile['Associations'] as $old) {
+                $found = false;
+                foreach ($associations as $a) {
+                    if ($a['Value'] == $old['Value']) {
+                        $found = true;
+                        break;
+                    }
+                }
+                if ($found == false) {
+                    IPS_SetVariableProfileAssociation($name, $old['Value'], '', '', -1);
+                }
+            }
+            foreach ($associations as $a) {
+                IPS_SetVariableProfileAssociation($name, $a['Value'], $this->Translate($a['Name']), $a['Icon'] ?? '', $a['Color'] ?? -1);
+            }
+        }
+    }
+
+    /** sucht in einem Formular-Baum ein Element anhand von "name" und wendet $fn darauf an */
+    private function PatchFormElement(array &$elements, string $name, callable $fn): bool
+    {
+        foreach ($elements as &$element) {
+            if (isset($element['name']) && $element['name'] === $name) {
+                $fn($element);
+                return true;
+            }
+            foreach (['items', 'popup'] as $key) {
+                if (isset($element[$key]) && is_array($element[$key])) {
+                    $children = &$element[$key];
+                    if ($key == 'popup') {
+                        if (isset($children['items']) && $this->PatchFormElement($children['items'], $name, $fn)) {
+                            return true;
+                        }
+                    } elseif ($this->PatchFormElement($children, $name, $fn)) {
+                        return true;
+                    }
+                    unset($children);
+                }
+            }
+        }
+        return false;
+    }
+}
