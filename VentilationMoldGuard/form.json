@@ -88,6 +88,11 @@
                     "minimum": 0,
                     "maximum": 1440,
                     "suffix": " min"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "show_sensor_links",
+                    "caption": "Messwerte in der Instanz anzeigen (Links auf Raumtemperatur, Raumluftfeuchte, Außentemperatur, Außenluftfeuchte)"
                 }
             ]
         },

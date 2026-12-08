@@ -153,6 +153,7 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterPropertyBoolean('air_pressure_sealevel', false);
         $this->RegisterPropertyInteger('update_interval', 1);
         $this->RegisterPropertyInteger('sensor_timeout', 120);
+        $this->RegisterPropertyBoolean('show_sensor_links', true);
 
         // Feuchte
         $this->RegisterPropertyBoolean('with_calculations', true);
@@ -264,7 +265,24 @@ class VentilationMoldGuard extends IPSModule
 
     private function HasWindowConditions(): bool
     {
-        return $this->GetJsonProperty('open_conditions') != [] || $this->GetJsonProperty('tilt_conditions') != [];
+        return $this->ConditionIsDefined('open_conditions') || $this->ConditionIsDefined('tilt_conditions');
+    }
+
+    /**
+     * Bedingung nur dann als festgelegt werten, wenn sie mindestens eine Regel enthält.
+     * Eine leere Bedingung (z. B. nur aufgeklappt und gespeichert) gilt in Symcon als erfüllt
+     * und würde sonst dauerhaft "Fenster offen" melden.
+     */
+    private function ConditionIsDefined(string $prop): bool
+    {
+        foreach ($this->GetJsonProperty($prop) as $condition) {
+            foreach (($condition['rules'] ?? []) as $rules) {
+                if (is_array($rules) && $rules != []) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private function CheckModuleConfiguration(): array
@@ -417,6 +435,7 @@ class VentilationMoldGuard extends IPSModule
         $this->VMG_UnregisterMessagesOfType(VM_UPDATE);
 
         $this->MaintainVariables();
+        $this->MaintainSensorLinks();
 
         if ($this->CheckModuleConfiguration() != []) {
             $this->StopVentilation('ungültige Konfiguration');
@@ -454,6 +473,36 @@ class VentilationMoldGuard extends IPSModule
         if (IPS_GetKernelRunlevel() == KR_READY) {
             $this->RestoreState();
             $this->CheckConditions();
+        }
+    }
+
+    /** Links auf die Sensoren unter der Instanz (keine Kopien, echte Sensorwerte mit deren Profil und Archiv) */
+    private function MaintainSensorLinks()
+    {
+        $show = $this->ReadPropertyBoolean('show_sensor_links');
+        $links = [
+            'LinkIndoorTemperature'  => ['indoor_temp_varID', 'Raumtemperatur', -4],
+            'LinkIndoorHumidity'     => ['indoor_hum_varID', 'Raumluftfeuchte', -3],
+            'LinkOutsideTemperature' => ['outside_temp_varID', 'Außentemperatur', -2],
+            'LinkOutsideHumidity'    => ['outside_hum_varID', 'Außenluftfeuchte', -1],
+        ];
+        foreach ($links as $ident => [$prop, $name, $pos]) {
+            $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            $target = $this->ReadPropertyInteger($prop);
+            if ($show && $this->VMG_VariableIsValid($target)) {
+                if ($id === false || $id == 0) {
+                    $id = IPS_CreateLink();
+                    IPS_SetParent($id, $this->InstanceID);
+                    IPS_SetIdent($id, $ident);
+                    IPS_SetName($id, $name); // Name nur beim Anlegen, eigene Umbenennung bleibt erhalten
+                    IPS_SetPosition($id, $pos);
+                }
+                if ((int) IPS_GetLink($id)['TargetID'] != $target) {
+                    IPS_SetLinkTargetID($id, $target);
+                }
+            } elseif ($id !== false && $id > 0) {
+                IPS_DeleteLink($id);
+            }
         }
     }
 
@@ -538,7 +587,7 @@ class VentilationMoldGuard extends IPSModule
             ['Value' => self::ADVICE_RECOMMENDED, 'Name' => 'Lüften empfohlen', 'Color' => 0xFFC000],
             ['Value' => self::ADVICE_URGENT, 'Name' => 'Lüften dringend', 'Color' => 0xE00000],
             ['Value' => self::ADVICE_NOT_USEFUL, 'Name' => 'Lüften nicht sinnvoll (außen feuchter)', 'Color' => 0x808080],
-            ['Value' => self::ADVICE_RUNNING, 'Name' => 'Lüftung läuft', 'Color' => 0x3080FF],
+            ['Value' => self::ADVICE_RUNNING, 'Name' => 'Fensterlüftung läuft', 'Color' => 0x3080FF],
             ['Value' => self::ADVICE_CLOSE, 'Name' => 'Fenster schließen', 'Color' => 0xFF6000],
         ]);
 
@@ -1217,19 +1266,27 @@ class VentilationMoldGuard extends IPSModule
         $is_open = false;
         $is_tilt = false;
         $conditionS = '';
-        if ($this->GetJsonProperty('open_conditions') != []) {
+        if ($this->ConditionIsDefined('open_conditions')) {
             $is_open = IPS_IsConditionPassing($this->ReadPropertyString('open_conditions'));
-            $conditionS .= 'open-conditions ' . ($is_open ? 'passed' : 'blocked');
+            $conditionS .= 'Bedingung offen ' . ($is_open ? 'erfüllt' : 'nicht erfüllt');
         } else {
-            $conditionS .= 'no open-conditions';
+            $conditionS .= 'keine Bedingung offen';
         }
-        if ($this->GetJsonProperty('tilt_conditions') != []) {
+        if ($this->ConditionIsDefined('tilt_conditions')) {
             $is_tilt = IPS_IsConditionPassing($this->ReadPropertyString('tilt_conditions'));
-            $conditionS .= ', tilt-conditions ' . ($is_tilt ? 'passed' : 'blocked');
+            $conditionS .= ', Bedingung gekippt ' . ($is_tilt ? 'erfüllt' : 'nicht erfüllt');
         } else {
-            $conditionS .= ', no tilt-conditions';
+            $conditionS .= ', keine Bedingung gekippt';
         }
         $closureState = $is_open ? self::CLOSURE_OPEN : ($is_tilt ? self::CLOSURE_TILT : self::CLOSURE_CLOSE);
+        // Werte der Fensterkontakte für das Aktivitätsprotokoll (Fehlersuche bei falscher Bedingung)
+        $vals = [];
+        foreach ($this->GetConditionVariableIDs() as $cid) {
+            $vals[] = IPS_GetName($cid) . ' (' . $cid . ')=' . (string) @GetValueFormatted($cid) . ' [' . var_export(GetValue($cid), true) . ']';
+        }
+        if ($vals != []) {
+            $conditionS .= ' {' . implode(', ', $vals) . '}';
+        }
 
         $oldClosureState = $this->GetValue('ClosureState');
         $oldTriggerTime = $this->GetValue('TriggerTime');
