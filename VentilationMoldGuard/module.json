@@ -1,0 +1,15 @@
+{
+    "id": "{22E6B5EE-DC4D-422E-A292-6EC2AD9FAD5C}",
+    "name": "VentilationMoldGuard",
+    "type": 3,
+    "vendor": "",
+    "aliases": [
+        "Lüftung & Schimmelschutz",
+        "Ventilation & mold protection"
+    ],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "VMG",
+    "url": "https://github.com/DEIN-GITHUB-NAME/IPSymconVentilationMoldGuard/blob/main/README.md"
+}

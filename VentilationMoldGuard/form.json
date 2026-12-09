@@ -1,0 +1,1262 @@
+{
+    "elements": [
+        {
+            "type": "CheckBox",
+            "name": "module_disable",
+            "caption": "Instanz deaktivieren"
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Messwerte",
+            "expanded": true,
+            "items": [
+                {
+                    "type": "SelectVariable",
+                    "name": "indoor_temp_varID",
+                    "caption": "Raumtemperatur (innen)",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "indoor_hum_varID",
+                    "caption": "Relative Luftfeuchte (innen)",
+                    "validVariableTypes": [
+                        1,
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "outside_temp_varID",
+                    "caption": "Außentemperatur",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "outside_hum_varID",
+                    "caption": "Relative Luftfeuchte (außen)",
+                    "validVariableTypes": [
+                        1,
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "air_pressure_varID",
+                    "caption": "Luftdruck (optional, hPa)",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "air_pressure_sealevel",
+                    "caption": "Luftdruck-Variable ist auf Meereshöhe reduziert (QNH, z. B. Wetterdienst) - mit Höhe umrechnen"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "altitude",
+                    "caption": "Höhe über NN (wird ohne Luftdrucksensor verwendet)",
+                    "digits": 0,
+                    "minimum": -500,
+                    "maximum": 5000,
+                    "suffix": " m"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "update_interval",
+                    "caption": "Berechnungsintervall",
+                    "digits": 0,
+                    "minimum": 1,
+                    "maximum": 60,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "sensor_timeout",
+                    "caption": "Sensorausfall, wenn keine Aktualisierung seit (0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 1440,
+                    "suffix": " min"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "show_sensor_links",
+                    "caption": "Messwerte in der Instanz anzeigen (Links auf Raumtemperatur, Raumluftfeuchte, Außentemperatur, Außenluftfeuchte)"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Schimmelschutz (Wandoberfläche, TF60/TF70/TF80)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_mold_protection",
+                    "caption": "Wandoberflächentemperatur und Schimmelrisiko berechnen"
+                },
+                {
+                    "type": "Select",
+                    "name": "wall_mode",
+                    "caption": "Wandmodell",
+                    "options": [
+                        {
+                            "caption": "U-Wert der Außenwand",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Wärmedurchgangswiderstand RT der Außenwand",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Temperaturfaktor fRsi",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Gemessene Wandoberflächentemperatur (Sensor)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Messung (Kalibrierung mit Thermometer)",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormWall\", $wall_mode);",
+                    "width": "450px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_u_value",
+                    "caption": "U-Wert der Außenwand",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 5,
+                    "suffix": " W/m²K"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "thermal_resistance",
+                    "caption": "Wärmedurchgangswiderstand RT der Außenwand (inkl. Rsi und Rse)",
+                    "digits": 3,
+                    "minimum": 0,
+                    "maximum": 20,
+                    "suffix": " m²K/W"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_frsi",
+                    "caption": "Temperaturfaktor fRsi",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 1
+                },
+                {
+                    "type": "SelectVariable",
+                    "name": "wall_temp_varID",
+                    "caption": "Wandoberflächentemperatur (Sensor)",
+                    "validVariableTypes": [
+                        2
+                    ],
+                    "width": "500px"
+                },
+                {
+                    "type": "Select",
+                    "name": "calib_spot",
+                    "caption": "Messstelle der Thermometer-Messung",
+                    "options": [
+                        {
+                            "caption": "Freie Wandfläche",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Außenecke / kritische Stelle",
+                            "value": 1
+                        }
+                    ],
+                    "width": "400px"
+                },
+                {
+                    "type": "Select",
+                    "name": "wall_situation",
+                    "caption": "Situation vor der Wand",
+                    "options": [
+                        {
+                            "caption": "Freie Wandfläche (Rsi 0,13)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Standard Schimmelnachweis, Außenecke, Vorhang (Rsi 0,25, DIN 4108-2)",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Freistehender Schrank/Möbel vor der Wand (Rsi 0,50, DIN 4108-8)",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Einbauschrank direkt an der Wand (Rsi 1,00, DIN 4108-8)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Eigener Rsi-Wert",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormSituation\", $wall_situation);",
+                    "width": "600px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "wall_rsi",
+                    "caption": "Eigener Wärmeübergangswiderstand innen Rsi",
+                    "digits": 2,
+                    "minimum": 0.04,
+                    "maximum": 2,
+                    "suffix": " m²K/W"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Tipp: Pro kritischer Wandstelle eine eigene Instanz anlegen (z. B. freie Wand und hinter dem Kleiderschrank), um beide zu überwachen."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "outside_temp_smoothing",
+                    "caption": "Glättung der Außentemperatur für das Wandmodell (Trägheit der Wand, 0 = aus)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 72,
+                    "suffix": " h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "mold_warn_humidity",
+                    "caption": "Oberflächenfeuchte für Risikostufe \"Erhöht\"",
+                    "digits": 1,
+                    "minimum": 50,
+                    "maximum": 99,
+                    "suffix": " %"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "mold_alarm_humidity",
+                    "caption": "Oberflächenfeuchte für Risikostufe \"Hoch\" (Schimmelgrenze)",
+                    "digits": 1,
+                    "minimum": 50,
+                    "maximum": 99,
+                    "suffix": " %"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "critical_hours_limit",
+                    "caption": "Benachrichtigen, wenn Oberflächenfeuchte über Schimmelgrenze für (innerhalb 24 h, 0 = aus)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 24,
+                    "suffix": " h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "critical_days_limit",
+                    "caption": "Langzeitwarnung ab Anzahl Tage mit kritischer Dauer (innerhalb 7 Tagen, 0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 7
+                },
+                {
+                    "type": "Select",
+                    "name": "mold_notify_level",
+                    "caption": "Benachrichtigen ab Risikostufe",
+                    "options": [
+                        {
+                            "caption": "nie",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Gering",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Erhöht",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Hoch",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Tauwasser",
+                            "value": 4
+                        }
+                    ],
+                    "width": "300px"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Ohne U-Wert: Wandmodell \"Messung\" wählen und im Aktionsbereich eine Thermometer-Messung übernehmen (Wand-Kalibrierung)."
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Luftfeuchte und Lüftungsempfehlung",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_calculations",
+                    "caption": "Variablen für Taupunkt, absolute und spezifische Feuchte anlegen"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_reduce_humidity",
+                    "caption": "Variable \"Entfeuchten durch Lüften möglich\" bereitstellen"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "reduce_humidity_hysteresis",
+                    "caption": "Hysterese für \"Entfeuchten durch Lüften möglich\"",
+                    "digits": 2,
+                    "minimum": 0,
+                    "maximum": 5,
+                    "suffix": " g/kg"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_advice",
+                    "caption": "Lüftungsempfehlung bereitstellen"
+                },
+                {
+                    "type": "Select",
+                    "name": "room_type",
+                    "caption": "Raumtyp",
+                    "options": [
+                        {
+                            "caption": "Wohnraum / Küche (max. 60 %)",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Schlafzimmer (max. 55 %)",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Bad (max. 70 %)",
+                            "value": 2
+                        },
+                        {
+                            "caption": "Keller (max. 65 %)",
+                            "value": 3
+                        },
+                        {
+                            "caption": "Benutzerdefiniert",
+                            "value": 4
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormRoom\", $room_type);",
+                    "width": "400px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "indoor_hum_max",
+                    "caption": "Maximal gewünschte Raumluftfeuchte",
+                    "digits": 0,
+                    "minimum": 30,
+                    "maximum": 90,
+                    "suffix": " %"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "with_peak_detection",
+                    "caption": "Feuchtespitzen erkennen (Duschen, Kochen, Wäsche)"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "peak_rise",
+                            "caption": "Anstieg der Raumfeuchte um mindestens",
+                            "digits": 1,
+                            "minimum": 2,
+                            "maximum": 50,
+                            "suffix": " %"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "peak_window",
+                            "caption": "innerhalb von",
+                            "digits": 0,
+                            "minimum": 1,
+                            "maximum": 60,
+                            "suffix": " min"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Lüftungswärmeverlust (Energie)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_energy",
+                    "caption": "Lüftungswärmeverlust berechnen"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "room_area",
+                            "caption": "Raumfläche",
+                            "digits": 1,
+                            "minimum": 0,
+                            "maximum": 500,
+                            "suffix": " m²"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "room_height",
+                            "caption": "Raumhöhe",
+                            "digits": 2,
+                            "minimum": 1.5,
+                            "maximum": 6,
+                            "suffix": " m"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ach_tilt",
+                    "caption": "Luftwechselrate bei gekipptem Fenster",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 50,
+                    "suffix": " 1/h"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "ach_open",
+                    "caption": "Luftwechselrate bei geöffnetem Fenster",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 100,
+                    "suffix": " 1/h"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Bedingung zur Erkennung eines offenen Fensters",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "SelectCondition",
+                    "name": "open_conditions",
+                    "multi": true
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Bedingung zur Erkennung eines gekippten Fensters",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "SelectCondition",
+                    "name": "tilt_conditions",
+                    "multi": true
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Lüftungen zählen und Erinnerungen",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Nur wirksam, wenn oben eine Fensterbedingung festgelegt ist. Zähler, Lüftungsdauer und \"Heute ausreichend gelüftet\" werden um 0:00 Uhr zurückgesetzt. Die einzelnen Zeiten zeigt die Archivierung der Variable \"Letzte Lüftung (Beginn)\"."
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "vent_min_duration",
+                    "caption": "Als Lüftung zählen ab einer Öffnungsdauer von",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 30,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "open_too_long",
+                    "caption": "Warnung \"Fenster zu lange offen\" nach (nur Heizperiode, 0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 240,
+                    "suffix": " min"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "overdue_hours",
+                    "caption": "Erinnerung \"Lange nicht gelüftet\" nach (nur wenn Raumfeuchte über dem Richtwert, 0 = aus)",
+                    "digits": 0,
+                    "minimum": 0,
+                    "maximum": 48,
+                    "suffix": " h"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Temperaturabsenkung beim Lüften",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "monitoring_control",
+                    "caption": "Variable zum Ein-/Ausschalten der Lüftungsüberwachung"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Start-Verzögerung"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Select",
+                            "name": "delay_timeunit",
+                            "caption": "Zeiteinheit",
+                            "options": [
+                                {
+                                    "caption": "Sekunden",
+                                    "value": 0
+                                },
+                                {
+                                    "caption": "Minuten",
+                                    "value": 1
+                                },
+                                {
+                                    "caption": "Stunden",
+                                    "value": 2
+                                },
+                                {
+                                    "caption": "Tage",
+                                    "value": 3
+                                }
+                            ],
+                            "width": "120px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "delay_value",
+                            "caption": "Fester Wert",
+                            "digits": 0,
+                            "minimum": 0,
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "oder",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "delay_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                1
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "heating_limit",
+                    "caption": "Heizung aus ab (außen)",
+                    "digits": 1,
+                    "minimum": 0,
+                    "maximum": 30,
+                    "suffix": " °C"
+                },
+                {
+                    "type": "Select",
+                    "name": "lowering_mode",
+                    "caption": "Absenkungsmodus",
+                    "options": [
+                        {
+                            "caption": "Temperatur setzen",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Auslöser setzen",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Skript aufrufen",
+                            "value": 2
+                        }
+                    ],
+                    "onChange": "IPS_RequestAction($id, \"UpdateFormLowering\", $lowering_mode);"
+                },
+                {
+                    "type": "RowLayout",
+                    "name": "lowering_temperature",
+                    "caption": "Absenktemperatur",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "lowering_temp_value",
+                            "caption": "Fester Wert",
+                            "digits": 1,
+                            "minimum": 0,
+                            "maximum": 30,
+                            "suffix": " °C",
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "oder",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "lowering_temp_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                2
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "Select",
+                    "name": "lowering_temp_change",
+                    "caption": "Verhalten, falls die Solltemperatur in der Absenkphase geändert wird",
+                    "options": [
+                        {
+                            "caption": "Absenkung beibehalten, anschließend neue Solltemperatur verwenden",
+                            "value": 0
+                        },
+                        {
+                            "caption": "Absenkung beenden",
+                            "value": 1
+                        },
+                        {
+                            "caption": "Nichts tun",
+                            "value": 2
+                        }
+                    ],
+                    "width": "600px"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "lowering_trigger",
+                    "caption": "Wert für Auslöser",
+                    "digits": 0
+                },
+                {
+                    "type": "SelectScript",
+                    "name": "lowering_scriptID",
+                    "caption": "Skript zur Temperaturabsenkung"
+                },
+                {
+                    "type": "List",
+                    "name": "lowering_targets",
+                    "caption": "Zielvariablen",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "varID",
+                            "caption": "Variable",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable",
+                                "validVariableTypes": [
+                                    2,
+                                    1
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "durations",
+                    "caption": "Lüftungsdauer bis zur Benachrichtigung",
+                    "rowCount": 3,
+                    "add": true,
+                    "delete": true,
+                    "changeOrder": true,
+                    "sort": {
+                        "column": "max_temp",
+                        "direction": "ascending"
+                    },
+                    "columns": [
+                        {
+                            "name": "max_temp",
+                            "caption": "Obere Temperaturgrenze",
+                            "width": "170px",
+                            "add": 18,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "digits": 1,
+                                "minimum": -30,
+                                "maximum": 40,
+                                "suffix": " °C"
+                            }
+                        },
+                        {
+                            "name": "condition",
+                            "caption": "Komplexe Bedingung",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "SelectCondition",
+                                "multi": true
+                            }
+                        },
+                        {
+                            "name": "open",
+                            "caption": "Dauer bei \"offen\"",
+                            "width": "150px",
+                            "add": 10,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "name": "tilt",
+                            "caption": "Dauer bei \"gekippt\"",
+                            "width": "150px",
+                            "add": 30,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0
+                            }
+                        },
+                        {
+                            "name": "duration_timeunit",
+                            "caption": "Zeiteinheit",
+                            "width": "150px",
+                            "add": 1,
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "Sekunden",
+                                        "value": 0
+                                    },
+                                    {
+                                        "caption": "Minuten",
+                                        "value": 1
+                                    },
+                                    {
+                                        "caption": "Stunden",
+                                        "value": 2
+                                    },
+                                    {
+                                        "caption": "Tage",
+                                        "value": 3
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Benachrichtigung",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "ScriptEditor",
+                    "name": "notice_script",
+                    "caption": "Benachrichtigungs-Skript (Lüftungsdauer, Feuchte, Schimmelrisiko)",
+                    "rowCount": 10
+                },
+                {
+                    "type": "Label",
+                    "caption": "Pause bis zur wiederholten Benachrichtigung"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "Select",
+                            "name": "pause_timeunit",
+                            "caption": "Zeiteinheit",
+                            "options": [
+                                {
+                                    "caption": "Sekunden",
+                                    "value": 0
+                                },
+                                {
+                                    "caption": "Minuten",
+                                    "value": 1
+                                },
+                                {
+                                    "caption": "Stunden",
+                                    "value": 2
+                                },
+                                {
+                                    "caption": "Tage",
+                                    "value": 3
+                                }
+                            ],
+                            "width": "120px"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "pause_value",
+                            "caption": "Fester Wert",
+                            "digits": 0,
+                            "minimum": 0,
+                            "width": "100px"
+                        },
+                        {
+                            "type": "Label",
+                            "caption": "oder",
+                            "bold": true,
+                            "width": "50px"
+                        },
+                        {
+                            "type": "SelectVariable",
+                            "name": "pause_varID",
+                            "caption": "Variable",
+                            "validVariableTypes": [
+                                1
+                            ],
+                            "width": "500px"
+                        }
+                    ]
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "max_repetitions",
+                    "caption": "Maximale Wiederholungen (-1=unendlich)",
+                    "digits": 0,
+                    "minimum": -1
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "notification_control",
+                    "caption": "Variable zum Aussetzen von Benachrichtigungen"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Sprachausgabe über Alexa (Echo Remote)",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "Benötigt das Modul \"Echo Remote\" (Module Store). Die Ansage kommt, wenn genug gelüftet ist (Fenster offen, Lüftungsempfehlung \"Fenster schließen\")."
+                },
+                {
+                    "type": "List",
+                    "name": "tts_devices",
+                    "caption": "Echo-Geräte",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "name": "instanceID",
+                            "caption": "Echo-Gerät (Echo-Remote-Instanz)",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectInstance",
+                                "validModules": [
+                                    "{496AB8B5-396A-40E4-AF41-32F4C48AC90D}"
+                                ]
+                            }
+                        },
+                        {
+                            "name": "volume",
+                            "caption": "Lautstärke (0 = unverändert)",
+                            "width": "200px",
+                            "add": 0,
+                            "edit": {
+                                "type": "NumberSpinner",
+                                "minimum": 0,
+                                "maximum": 100,
+                                "suffix": " %"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_room",
+                    "caption": "Raumname für Ansagen (leer = Instanzname)",
+                    "width": "400px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_done",
+                    "caption": "Ansage \"Lüften fertig\""
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_done",
+                    "caption": "Text \"Lüften fertig\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "tts_repeat",
+                            "caption": "Wiederholen, solange das Fenster noch offen ist, alle",
+                            "digits": 0,
+                            "minimum": 0,
+                            "maximum": 60,
+                            "suffix": " min"
+                        },
+                        {
+                            "type": "NumberSpinner",
+                            "name": "tts_repeat_max",
+                            "caption": "maximale Wiederholungen",
+                            "digits": 0,
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    ]
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_urgent",
+                    "caption": "Ansage \"Lüften dringend\" (Fenster geschlossen)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_urgent",
+                    "caption": "Text \"Lüften dringend\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_too_long",
+                    "caption": "Ansage \"Fenster zu lange offen\""
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_too_long",
+                    "caption": "Text \"Fenster zu lange offen\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_on_overdue",
+                    "caption": "Ansage \"Lange nicht gelüftet\" (einmal, nach der Ruhezeit nachgeholt)"
+                },
+                {
+                    "type": "ValidationTextBox",
+                    "name": "tts_text_overdue",
+                    "caption": "Text \"Lange nicht gelüftet\"",
+                    "width": "800px"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Platzhalter: {room} (Raum), {humidity} (Raumfeuchte %), {wallhumidity} (Wandfeuchte %), {temperature} (°C), {minutes} (Fenster offen seit Minuten), {hours} (Stunden seit der letzten Lüftung, nur bei \"Lange nicht gelüftet\")"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "tts_quiet_enabled",
+                    "caption": "Keine Ansagen während der Ruhezeit"
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "SelectTime",
+                            "name": "tts_quiet_from",
+                            "caption": "Ruhezeit von"
+                        },
+                        {
+                            "type": "SelectTime",
+                            "name": "tts_quiet_to",
+                            "caption": "bis"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Protokoll und Darstellung",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_log",
+                    "caption": "Protokoll führen (Variable „Protokoll“ mit Uhrzeit und farbigen Kategorien)"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "log_max",
+                    "caption": "Maximale Anzahl Einträge",
+                    "minimum": 10,
+                    "maximum": 500,
+                    "digits": 0
+                },
+                {
+                    "type": "Label",
+                    "caption": "Was soll protokolliert werden?"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_vent",
+                    "caption": "Lüftung: Fenster auf/zu mit Dauer und Feuchteabfall, Tagesbilanz um 0:00 Uhr"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_advice",
+                    "caption": "Empfehlung: Lüften empfohlen, dringend, nicht sinnvoll, nicht mehr nötig, Lüften fertig"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_warn",
+                    "caption": "Warnung: Raumfeuchte über/unter Richtwert, Fenster zu lange offen, lange nicht gelüftet, Feuchtespitze"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_mold",
+                    "caption": "Schimmel: Wechsel der Risikostufe, Langzeitwarnung"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_control",
+                    "caption": "Steuerung: Lüftung überwachen, Benachrichtigung aussetzen, Temperaturabsenkung (mit Auslöser, z. B. Wochenplan)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_speech",
+                    "caption": "Ansage: Alexa-Ansagen und Benachrichtigungen"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Fehler (Sensorausfall, Echo nicht erreichbar, Skript- und Konfigurationsfehler) werden immer protokolliert."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Laufende Messwerte werden nicht protokolliert, dafür ist das Archiv da. Jede Meldung nennt die Werte zum Zeitpunkt des Ereignisses."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Protokoll leeren",
+                    "onClick": "IPS_RequestAction($id, \"ClearProtocol\", \"\");",
+                    "confirm": "Alle Protokolleinträge löschen?"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "group_variables",
+                    "caption": "Variablen in Gruppen (Ordner) anzeigen. Aus = alle Variablen wie bisher in einer Liste"
+                }
+            ]
+        }
+    ],
+    "actions": [
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "Button",
+                    "caption": "Bedingungen prüfen und neu berechnen",
+                    "onClick": "IPS_RequestAction($id, \"CheckConditions\", \"\");"
+                },
+                {
+                    "type": "Button",
+                    "caption": "Testansage (Alexa)",
+                    "onClick": "IPS_RequestAction($id, \"TestAnnouncement\", \"\");"
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "name": "calib_panel",
+            "caption": "Wand-Kalibrierung mit Thermometer",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "Label",
+                    "caption": "So messen: kalter Tag (außen mindestens 10 K, besser 15 K kälter als innen), früh morgens ohne Sonne auf der Wand, Heizung seit Stunden gleichmäßig in Betrieb, Infrarot-Thermometer mit Emissionsgrad 0,95, freie Wandfläche messen (oder die kritische Stelle, siehe Einstellung), nicht hinter Möbeln oder am Heizkörper."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Das Modul nimmt beim Übernehmen die aktuelle Innen- und Außentemperatur der Sensoren."
+                },
+                {
+                    "type": "Label",
+                    "name": "calib_info",
+                    "caption": "Noch keine Messung übernommen.",
+                    "bold": true
+                },
+                {
+                    "type": "RowLayout",
+                    "items": [
+                        {
+                            "type": "NumberSpinner",
+                            "name": "calib_wall",
+                            "caption": "Gemessene Wandoberflächentemperatur",
+                            "digits": 2,
+                            "minimum": -30,
+                            "maximum": 40,
+                            "suffix": " °C"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Messung übernehmen",
+                            "onClick": "IPS_RequestAction($id, \"ApplyCalibration\", $calib_wall);"
+                        },
+                        {
+                            "type": "Button",
+                            "caption": "Kalibrierung löschen",
+                            "onClick": "IPS_RequestAction($id, \"ClearCalibration\", \"\");"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Experten-Bereich",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "List",
+                    "name": "calculated_values",
+                    "caption": "Berechnete Werte",
+                    "rowCount": 1,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Name",
+                            "width": "450px"
+                        },
+                        {
+                            "name": "value",
+                            "caption": "Wert",
+                            "width": "auto"
+                        }
+                    ],
+                    "values": []
+                },
+                {
+                    "type": "List",
+                    "name": "temperature_values",
+                    "caption": "Gesicherte Solltemperaturen",
+                    "rowCount": 1,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "name",
+                            "caption": "Name",
+                            "width": "auto"
+                        },
+                        {
+                            "name": "current",
+                            "caption": "aktuell",
+                            "width": "150px"
+                        },
+                        {
+                            "name": "saved",
+                            "caption": "gesichert",
+                            "width": "150px"
+                        }
+                    ],
+                    "values": []
+                },
+                {
+                    "type": "Button",
+                    "caption": "Statistik zurücksetzen (kritische Stunden, Energie)",
+                    "onClick": "IPS_RequestAction($id, \"ResetStatistics\", \"\");"
+                },
+                {
+                    "type": "List",
+                    "name": "activity",
+                    "caption": "Modul-Aktivität",
+                    "rowCount": 8,
+                    "add": false,
+                    "delete": false,
+                    "columns": [
+                        {
+                            "name": "ts",
+                            "caption": "Zeit",
+                            "width": "180px"
+                        },
+                        {
+                            "name": "msg",
+                            "caption": "Meldung",
+                            "width": "auto"
+                        }
+                    ],
+                    "values": []
+                }
+            ]
+        },
+        {
+            "type": "TestCenter"
+        },
+        {
+            "type": "PopupAlert",
+            "name": "Popup",
+            "visible": false,
+            "popup": {
+                "items": [
+                    {
+                        "type": "Label",
+                        "name": "PopupText",
+                        "caption": ""
+                    }
+                ]
+            }
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Instanz ist aktiv"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Instanz ist inaktiv"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Ungültige Konfiguration (siehe Konfigurationsfehler)"
+        }
+    ]
+}
