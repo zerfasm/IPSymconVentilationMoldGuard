@@ -1,5 +1,32 @@
 # Versions-Historie
 
+- 1.3 (09.12.2026)
+  - Neu: Protokoll (Variable "Protokoll", HTML-Box) mit Uhrzeit und farbigen Kategorien Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage und Fehler; jede Kategorie einzeln abschaltbar, Fehler immer; Tagesbilanz um 0:00 Uhr ("heute nicht gelüftet" bei 0 Lüftungen); Auslöser bei Schaltungen (z. B. Wochenplan); Button "Protokoll leeren"
+  - Neu: Variablen in Ordnern gruppiert (Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie, Steuerung) über Links, Originale ausgeblendet; abschaltbar
+
+- 1.2 (07.12.2026)
+  - Neu: Schalter "Messwerte in der Instanz anzeigen" (Standard an): Links auf Raumtemperatur, Raumluftfeuchte, Außentemperatur und Außenluftfeuchte unter der Instanz
+
+- 1.1.2 (07.12.2026)
+  - Fix: Eine leere Fensterbedingung (ohne Regel) wurde als erfüllt gewertet und meldete dauerhaft "Fenster offen". Leere Bedingungen gelten jetzt als nicht festgelegt.
+  - Aktivitätsprotokoll zeigt bei Fensterwechseln die Werte der Fensterkontakte (Fehlersuche)
+  - Lüftungsempfehlung "Lüftung läuft" heißt jetzt "Fensterlüftung läuft" (Verwechslung mit Badlüfter)
+
+- 1.1.1 (07.12.2026)
+  - Änderung: "Heute ausreichend gelüftet" ist jetzt ein Status mit drei Stufen (Nicht nötig / Noch offen / Ja, ausreichend gelüftet) statt Ja/Nein, damit es nicht der Lüftungsempfehlung widerspricht. Die alte Ja/Nein-Variable wird beim Übernehmen entfernt (neue Variable, Archivdaten der alten gehen verloren).
+
+- 1.1 (07.12.2026)
+  - Neu: Lüftungen zählen (nur mit Fensterbedingung): "Lüftungen heute" ab einstellbarer Mindestdauer (Standard 3 min), "Letzte Lüftung (Beginn)" und "(Dauer)", "Lüftungsdauer heute", "Heute ausreichend gelüftet"; Reset um 0:00 Uhr
+  - Neu: Erinnerung "Lange nicht gelüftet" (Standard 8 h ohne Lüftung und Raumfeuchte über Richtwert) mit Ansage und Benachrichtigung VentilationOverdue
+  - Neu: Warnung "Fenster zu lange offen" (Heizperiode, Standard 20 min, auch gekippt) mit Ansage und Benachrichtigung WindowOpenTooLong
+  - Neuer Platzhalter {hours} für Ansagen
+
+- 1.0.1 (07.12.2026)
+  - Komplett auf Deutsch: Formular, Variablennamen, Profile, Meldungen und Aktivitätsprotokoll direkt in Deutsch (keine Abhängigkeit mehr von der Symcon-Übersetzung)
+  - Bestehende Instanzen: Variablen mit dem früheren englischen Standardnamen werden bei "Änderungen übernehmen" automatisch umbenannt
+  - Behoben: Profil-Assoziationen wurden nicht angelegt (Warnungen "Undefined array key Value" / "Assoziation kann für Boolean-Profil nicht gelöscht werden"); Profile werden beim nächsten Übernehmen sauber neu aufgebaut
+  - Hilfsfunktionen in libs/ModuleHelper.php mit Präfix VMG_ und protected (Konflikt mit IPSModule::MaintainAction behoben)
+
 - 1.0 (06.12.2026)
   - Erstveröffentlichung als eigenständiges Modul "Lüftung & Schimmelschutz" (eigene GUIDs, Präfix VMG), basierend auf VentilationMonitoring 1.8.1
   - Neu: Wandoberflächentemperatur als Variable

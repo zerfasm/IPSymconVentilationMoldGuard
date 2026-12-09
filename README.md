@@ -24,6 +24,11 @@ Weiterentwicklung von [VentilationMonitoring](https://github.com/demel42/IPSymco
 - **Absolute und spezifische Feuchte** innen/außen, „Entfeuchten durch Lüften möglich“
 - **Lüftungswärmeverlust**: aktuelle Leistung (W), Energie der aktuellen/letzten Lüftung und des Tages (kWh), Raumgröße über Fläche und Höhe
 - **„Lüften fertig“** als Ansage über Alexa (Modul Echo Remote), mehrere Echo-Geräte, Ruhezeit, Wiederholung
+- **Messwerte in der Instanz:** optional Links auf die vier Sensoren (Raum-/Außentemperatur, Raum-/Außenluftfeuchte), damit alle Werte beisammen stehen
+- **Lüftungen zählen:** Lüftungen heute, letzte Lüftung (Beginn und Dauer), Lüftungsdauer heute, „Heute ausreichend gelüftet“ (Reset um 0:00 Uhr)
+- **Erinnerungen:** „Fenster zu lange offen“ (Heizperiode) und „Lange nicht gelüftet“ (bei hoher Raumfeuchte), jeweils mit Ansage
+- **Protokoll** mit Uhrzeit und farbigen Kategorien (Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage, Fehler), einzeln abschaltbar, Fehler immer, Tagesbilanz um 0:00 Uhr
+- **Variablen in Ordnern** gruppiert (Links, Originale ausgeblendet), abschaltbar
 
 Alle Float-Variablen haben Profile mit **2 Nachkommastellen** (`VMG.*`).
 
@@ -122,7 +127,7 @@ Variable „Sensorstatus“: 0 OK, 1 Keine Aktualisierung (Ausfall), 2 Unplausib
 | 1 Lüften empfohlen | Raumfeuchte > Richtwert des Raumtyps oder Oberflächenfeuchte ≥ Warnschwelle |
 | 2 Lüften dringend | Raumfeuchte > Richtwert + 10 %, Oberflächenfeuchte ≥ Schimmelgrenze oder Feuchtespitze erkannt |
 | 3 Lüften nicht sinnvoll | Feuchte zu hoch, aber außen ist die Luft feuchter (z. B. Sommer); Entfeuchter verwenden |
-| 4 Lüftung läuft | Fenster offen/gekippt |
+| 4 Fensterlüftung läuft | Fenster offen/gekippt |
 | 5 Fenster schließen | Stoßlüftungsdauer in der Heizperiode überschritten oder Lüften trocknet nicht mehr |
 
 Die Stoßlüftungsdauer richtet sich nach der Außentemperatur (≤ −10 °C: 4 min, 0 °C: 5 min, 10 °C: 15 min, 20 °C: 30 min, dazwischen linear).
@@ -191,6 +196,45 @@ Während einer erkannten Feuchtespitze (Duschen) gilt nur das Feuchte-Kriterium 
 
 **Rolle der Raumgröße:** Für Wandtemperatur, Taupunkt, TF-Werte und Schimmelrisiko spielt die Raumgröße keine Rolle, nur Temperatur und Feuchte. Sie wirkt auf den Lüftungswärmeverlust (Eingabe als Fläche in m² und Raumhöhe, Standard 2,50 m) und indirekt über das Feuchte-Kriterium auf „Lüften fertig“.
 
+### Messwerte in der Instanz anzeigen
+
+Schalter im Bereich „Messwerte“ (Standard an). Das Modul legt unter der Instanz **Links** auf die gewählten Sensoren an: Raumtemperatur, Raumluftfeuchte, Außentemperatur, Außenluftfeuchte (nur für belegte Felder), ganz oben in der Reihenfolge. Es sind keine Kopien: angezeigt werden die echten, aktuellen Werte mit dem Profil und der Archivierung des Sensors. Wird ein anderer Sensor gewählt, wird der Link beim Übernehmen angepasst; Ausschalten entfernt die Links. Eigene Umbenennungen der Links bleiben erhalten.
+
+### Protokoll und Variablengruppen
+
+Einstellungen im Bereich „Protokoll und Darstellung“.
+
+**Protokoll** (Variable „Protokoll“, HTML-Box): Liste mit Uhrzeit, farbiger Kategorie und Meldung, neueste oben, höchstens „Maximale Anzahl Einträge“ (Standard 50). Jede Kategorie ist einzeln abschaltbar, nur **Fehler** werden immer protokolliert (auch wenn „Protokoll führen“ aus ist, sie erscheinen dann beim Wiedereinschalten).
+
+| Kategorie | Farbe | Inhalt |
+| :-- | :-- | :-- |
+| Lüftung | blau | Fenster geöffnet/gekippt, geschlossen nach x min mit Feuchteabfall, zu kurze Öffnung, **Tagesbilanz** um 0:00 Uhr (Anzahl, Minuten, ausreichend; ohne Lüftung „heute nicht gelüftet“) |
+| Empfehlung | grün | Lüften empfohlen, dringend, nicht sinnvoll (außen feuchter), nicht mehr nötig, Lüften fertig. Wechsel werden erst nach 3 min gleicher Empfehlung eingetragen (kein Flattern an der Grenze), „Lüften fertig“ sofort |
+| Warnung | orange | Raumfeuchte über/wieder unter Richtwert (Hysterese 2 %-Punkte), Feuchtespitze, Fenster zu lange offen, lange nicht gelüftet, Tagesbilanz ohne ausreichende Lüftung bei erhöhter Feuchte |
+| Schimmel | lila | Wechsel der Schimmelrisiko-Stufe mit Wandtemperatur, TF80 und Feuchte an der Wand; Langzeitwarnung an/aus |
+| Steuerung | türkis | „Lüftung überwachen“, „Benachrichtigung aussetzen“, Temperaturabsenkung gestartet/beendet, Solltemperatur während der Absenkung geändert. Mit Auslöser, soweit Symcon ihn mitliefert: Wochenplan bzw. Ereignis (mit Name), von Hand, Sprachsteuerung, Skript |
+| Ansage | grau (Standard aus) | Alexa-Ansagen mit Text und Gerät, wegen Ruhezeit übersprungene Ansagen, gesendete Benachrichtigungen |
+| Fehler | rot, immer | Sensorproblem und „Sensoren wieder in Ordnung“, Echo nicht erreichbar, Echo Remote fehlt, Benachrichtigungs- oder Absenkungs-Skript mit Fehler, Solltemperatur nicht setzbar, Konfigurationsfehler |
+
+Laufende Messwerte werden bewusst nicht protokolliert (dafür ist das Archiv da); jede Meldung nennt die Werte zum Zeitpunkt des Ereignisses. Button „Protokoll leeren“ im selben Bereich.
+
+**Variablen in Gruppen (Ordner) anzeigen** (Standard an): Oben bleiben Fensterzustand, Sensorstatus, Lüftungsempfehlung, Schimmelrisiko und das Protokoll. Darunter legt das Modul Ordner an: Lüftung heute, Warnungen, Schimmelschutz (Wand), Feuchte & Taupunkt, Messwerte (die Sensor-Links), Energie, Steuerung. Ordner ohne Inhalt (z. B. Energie ausgeschaltet) entfallen. Die Variablen selbst müssen direkt unter der Instanz bleiben, sonst kann das Modul sie nicht mehr beschreiben. Die Ordner enthalten deshalb **Links**, die Originalvariablen werden ausgeblendet. IDs, Archiv und Skripte bleiben unverändert. Ausschalten entfernt die Ordner und blendet die Variablen wieder ein. Eigene Umbenennungen von Ordnern und Links bleiben erhalten.
+
+### Lüftungen zählen und Erinnerungen
+
+Nur wenn eine Fensterbedingung (offen oder gekippt) festgelegt ist. Einstellungen im Bereich „Lüftungen zählen und Erinnerungen“.
+
+- **Lüftungen heute:** Jede Fensteröffnung (offen oder gekippt) ab der Mindestdauer zählt als eine Lüftung, Standard **3 Minuten**. Kürzeres Auf und Zu zählt nicht. Ein Wechsel zwischen offen und gekippt bleibt eine Lüftung. Gezählt wird beim Schließen.
+- **Letzte Lüftung (Beginn)** und **Letzte Lüftung (Dauer)** in Minuten. Alle einzelnen Zeiten zeigt die **Archivierung** von „Letzte Lüftung (Beginn)“ (Archivierung für die Variable einschalten).
+- **Lüftungsdauer heute:** Summe der gezählten Lüftungen in Minuten.
+- **Heute ausreichend gelüftet** (Status mit drei Stufen):
+  - **Nicht nötig:** Raumfeuchte lag heute bisher durchgehend unter dem Richtwert des Raumtyps (und die Wandfeuchte unter Stufe „Erhöht“).
+  - **Noch offen:** Die Feuchte war heute bei geschlossenem Fenster erhöht, aber es gab noch keine ausreichende Lüftung.
+  - **Ja, ausreichend gelüftet:** wird gesetzt, sobald bei einer Lüftung das Fenster **offen** (nicht nur gekippt) mindestens die empfohlene Stoßlüftungsdauer erreicht hat, oder wenn das Feuchte-Kriterium von „Lüften fertig“ erfüllt ist (70 % des Feuchteüberschusses abgeführt, gilt auch gekippt).
+- Zähler, Lüftungsdauer heute und „Heute ausreichend gelüftet“ werden **um 0:00 Uhr** zurückgesetzt (Status auf „Nicht nötig“). Eine Lüftung über Mitternacht zählt am Tag, an dem das Fenster geschlossen wird.
+- **Fenster zu lange offen:** in der Heizperiode (außen kälter als „Heizung aus ab“), wenn das Fenster offen oder gekippt länger als die eingestellte Zeit ist, Standard **20 Minuten** (0 = aus). Gedacht vor allem für dauerhaft gekippte Fenster: Die Laibung kühlt aus und dort entsteht leicht Schimmel. Einmal je Lüftung: Variable, Ansage und Benachrichtigung `WindowOpenTooLong`. Ergänzt „Lüften fertig“; die Liste „Lüftungsdauer bis zur Benachrichtigung“ aus dem Original bleibt unverändert nutzbar.
+- **Lange nicht gelüftet:** wenn seit der letzten gezählten Lüftung mindestens die eingestellte Zeit vergangen ist, Standard **8 Stunden** (0 = aus), das Fenster zu ist **und** die Raumfeuchte über dem Richtwert des Raumtyps liegt. Einmal bis zur nächsten Lüftung: Variable, Ansage und Benachrichtigung `VentilationOverdue`. Fällt der Zeitpunkt in die Ruhezeit, kommt die Ansage danach.
+
 ### Sprachausgabe über Alexa (Echo Remote)
 
 Voraussetzung ist das Modul **Echo Remote** aus dem Module Store mit eingerichteten Echo-Geräten. Im Bereich „Sprachausgabe über Alexa“:
@@ -198,14 +242,16 @@ Voraussetzung ist das Modul **Echo Remote** aus dem Module Store mit eingerichte
 - **Echo-Geräte:** Liste, beliebig viele Echo-Remote-Instanzen, je Gerät optional eine Lautstärke (0 = unverändert; sonst wird `ECHOREMOTE_TextToSpeechVolume` genutzt, das die Lautstärke danach zurückstellt, sonst `ECHOREMOTE_TextToSpeech`).
 - **Ansage „Lüften fertig“** (Standard an): `Im Raum {room} ist genug gelüftet. Bitte das Fenster schließen.` Wiederholung alle 5 Minuten, solange das Fenster offen bleibt, maximal 2-mal (einstellbar, 0 = keine Wiederholung).
 - **Ansage „Lüften dringend“** (Standard aus): bei geschlossenem Fenster, wenn die Empfehlung auf „Lüften dringend“ wechselt.
-- **Platzhalter:** `{room}` (Raumname, leer = Instanzname), `{humidity}` (Raumfeuchte %), `{wallhumidity}` (Wandfeuchte %), `{temperature}` (°C), `{minutes}` (Fenster offen seit Minuten).
+- **Ansage „Fenster zu lange offen“** (Standard an): `Im Raum {room} ist das Fenster seit {minutes} Minuten offen. Bitte schließen, damit die Wände nicht auskühlen.`
+- **Ansage „Lange nicht gelüftet“** (Standard an): `Im Raum {room} wurde seit {hours} Stunden nicht gelüftet. Die Luftfeuchte beträgt {humidity} Prozent.`
+- **Platzhalter:** `{room}` (Raumname, leer = Instanzname), `{humidity}` (Raumfeuchte %), `{wallhumidity}` (Wandfeuchte %), `{temperature}` (°C), `{minutes}` (Fenster offen seit Minuten), `{hours}` (Stunden seit der letzten Lüftung, nur bei „Lange nicht gelüftet“).
 - **Ruhezeit:** Standard 22:00 bis 07:00 Uhr keine Ansagen.
 - Die Variable „Benachrichtigung aussetzen“ unterdrückt auch die Ansagen. Mit „Testansage (Alexa)“ im Aktionsbereich lässt sich die Ausgabe prüfen (ignoriert die Ruhezeit).
 - Zusätzlich wird das Benachrichtigungs-Script mit dem Grund `VentilationDone` aufgerufen.
 
 ### Benachrichtigungs-Script
 
-Gründe (`$_IPS['reason']`): `Duration` (Lüftungsdauer erreicht), `ReduceHumidityImpossible` (Lüften erhöht die Feuchte), `MoldRisk` (Risikostufe erreicht), `MoldCriticalDuration` (kritische Stunden in 24 h überschritten), `MoldLongTerm` (Langzeitwarnung), `HumidityPeak` (Feuchtespitze, z. B. Duschen), `SensorFault` (Sensorausfall oder unplausibler Wert, Details in `SensorProblems`), `VentilationDone` (Lüften fertig). Zusätzlich werden `instanceID`, `ClosureState`, `RiskOfMoldText` und alle berechneten Werte (z. B. `WallTemperature`, `TF80`, `WallSurfaceHumidity`) übergeben.
+Gründe (`$_IPS['reason']`): `Duration` (Lüftungsdauer erreicht), `ReduceHumidityImpossible` (Lüften erhöht die Feuchte), `MoldRisk` (Risikostufe erreicht), `MoldCriticalDuration` (kritische Stunden in 24 h überschritten), `MoldLongTerm` (Langzeitwarnung), `HumidityPeak` (Feuchtespitze, z. B. Duschen), `SensorFault` (Sensorausfall oder unplausibler Wert, Details in `SensorProblems`), `VentilationDone` (Lüften fertig), `WindowOpenTooLong` (Fenster zu lange offen), `VentilationOverdue` (lange nicht gelüftet). Zusätzlich werden `instanceID`, `ClosureState`, `RiskOfMoldText` und alle berechneten Werte (z. B. `WallTemperature`, `TF80`, `WallSurfaceHumidity`) übergeben.
 
 ```php
 <?php
@@ -227,6 +273,11 @@ Unverändert zum Original: Parameter `instanceID`, `lower` (true/false), `save` 
 | :-- | :-- | :-- |
 | ClosureState, TriggerTime, MonitorVentilation, SuspendNotification | int/bool | VMG.ClosureState, ~UnixTimestamp, ~Switch, VMG.YesNo |
 | SensorStatus | int | VMG.SensorStatus |
+| VentilationsToday | int | VMG.Count |
+| LastVentilation | int | ~UnixTimestamp |
+| LastVentilationDuration, VentilationDurationToday | float | VMG.Minutes |
+| VentilationStatusToday | int | VMG.VentilationStatus |
+| WindowOpenTooLong, VentilationOverdue | bool | VMG.Alert |
 | HumidityPeak, LongTermMoldWarning | bool | VMG.Alert |
 | CriticalDays7d | int | VMG.Days |
 | VentilationAdvice | int | VMG.VentilationAdvice |
@@ -245,6 +296,7 @@ Unverändert zum Original: Parameter `instanceID`, `lower` (true/false), `save` 
 | HumidityDifference | float | VMG.HumidityDifference |
 | HeatLossPower | float | VMG.Power |
 | HeatLossEnergyVentilation, HeatLossEnergyToday | float | VMG.Energy |
+| Protocol | string | ~HTMLBox |
 
 ## 8. Annahmen und Grenzen
 
