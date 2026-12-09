@@ -2,7 +2,7 @@
     "id": "{4600E161-58EE-46E7-A856-36DA93B00786}",
     "name": "VentilationMoldGuard",
     "author": "Zerfasm",
-    "url": "https://github.com/DEIN-GITHUB-NAME/IPSymconVentilationMoldGuard",
+    "url": "https://github.com/zerfasm/IPSymconVentilationMoldGuard",
     "compatibility": {
         "version": "6.0"
     },
