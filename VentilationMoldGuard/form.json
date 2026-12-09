@@ -1007,6 +1007,79 @@
                     ]
                 }
             ]
+        },
+        {
+            "type": "ExpansionPanel",
+            "caption": "Protokoll und Darstellung",
+            "expanded": false,
+            "items": [
+                {
+                    "type": "CheckBox",
+                    "name": "with_log",
+                    "caption": "Protokoll führen (Variable „Protokoll“ mit Uhrzeit und farbigen Kategorien)"
+                },
+                {
+                    "type": "NumberSpinner",
+                    "name": "log_max",
+                    "caption": "Maximale Anzahl Einträge",
+                    "minimum": 10,
+                    "maximum": 500,
+                    "digits": 0
+                },
+                {
+                    "type": "Label",
+                    "caption": "Was soll protokolliert werden?"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_vent",
+                    "caption": "Lüftung: Fenster auf/zu mit Dauer und Feuchteabfall, Tagesbilanz um 0:00 Uhr"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_advice",
+                    "caption": "Empfehlung: Lüften empfohlen, dringend, nicht sinnvoll, nicht mehr nötig, Lüften fertig"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_warn",
+                    "caption": "Warnung: Raumfeuchte über/unter Richtwert, Fenster zu lange offen, lange nicht gelüftet, Feuchtespitze"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_mold",
+                    "caption": "Schimmel: Wechsel der Risikostufe, Langzeitwarnung"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_control",
+                    "caption": "Steuerung: Lüftung überwachen, Benachrichtigung aussetzen, Temperaturabsenkung (mit Auslöser, z. B. Wochenplan)"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "log_speech",
+                    "caption": "Ansage: Alexa-Ansagen und Benachrichtigungen"
+                },
+                {
+                    "type": "Label",
+                    "caption": "Fehler (Sensorausfall, Echo nicht erreichbar, Skript- und Konfigurationsfehler) werden immer protokolliert."
+                },
+                {
+                    "type": "Label",
+                    "caption": "Laufende Messwerte werden nicht protokolliert, dafür ist das Archiv da. Jede Meldung nennt die Werte zum Zeitpunkt des Ereignisses."
+                },
+                {
+                    "type": "Button",
+                    "caption": "Protokoll leeren",
+                    "onClick": "IPS_RequestAction($id, \"ClearProtocol\", \"\");",
+                    "confirm": "Alle Protokolleinträge löschen?"
+                },
+                {
+                    "type": "CheckBox",
+                    "name": "group_variables",
+                    "caption": "Variablen in Gruppen (Ordner) anzeigen. Aus = alle Variablen wie bisher in einer Liste"
+                }
+            ]
         }
     ],
     "actions": [

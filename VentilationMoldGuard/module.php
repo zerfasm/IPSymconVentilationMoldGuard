@@ -209,6 +209,21 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterPropertyFloat('ach_tilt', 2.0);
         $this->RegisterPropertyFloat('ach_open', 10.0);
 
+        // Protokoll und Darstellung
+        $this->RegisterPropertyBoolean('with_log', true);
+        $this->RegisterPropertyInteger('log_max', 50);
+        $this->RegisterPropertyBoolean('log_vent', true);
+        $this->RegisterPropertyBoolean('log_advice', true);
+        $this->RegisterPropertyBoolean('log_warn', true);
+        $this->RegisterPropertyBoolean('log_mold', true);
+        $this->RegisterPropertyBoolean('log_control', true);
+        $this->RegisterPropertyBoolean('log_speech', false);
+        $this->RegisterPropertyBoolean('group_variables', true);
+
+        $this->RegisterAttributeString('protocol', json_encode([]));
+        $this->RegisterAttributeString('logstate', json_encode([]));
+        $this->RegisterAttributeString('grouped', json_encode([]));
+
         $this->RegisterAttributeString('state', json_encode([]));
         $this->RegisterAttributeString('climate', json_encode([]));
         $this->RegisterAttributeString('activity', json_encode([]));
@@ -435,9 +450,14 @@ class VentilationMoldGuard extends IPSModule
         $this->VMG_UnregisterMessagesOfType(VM_UPDATE);
 
         $this->MaintainVariables();
-        $this->MaintainSensorLinks();
+        $this->MaintainGroups(); // legt auch die Links auf die Sensoren an
+        $this->RenderProtocol($this->GetJsonAttribute('protocol'));
 
-        if ($this->CheckModuleConfiguration() != []) {
+        $configErrors = $this->CheckModuleConfiguration();
+        if ($configErrors != []) {
+            if ($this->GetStatus() != self::IS_INVALIDCONFIG) {
+                $this->Log('error', 'Konfigurationsfehler: ' . implode('; ', $configErrors));
+            }
             $this->StopVentilation('ungültige Konfiguration');
             $this->VMG_MaintainTimer('ClimateTimer', 0);
             $this->VMG_MaintainTimer('DailyReset', 0);
@@ -480,6 +500,8 @@ class VentilationMoldGuard extends IPSModule
     private function MaintainSensorLinks()
     {
         $show = $this->ReadPropertyBoolean('show_sensor_links');
+        $groupCat = $this->ReadPropertyBoolean('group_variables') ? $this->GetGroupCategory('GroupSensors') : 0;
+        $parent = $groupCat > 0 ? $groupCat : $this->InstanceID;
         $links = [
             'LinkIndoorTemperature'  => ['indoor_temp_varID', 'Raumtemperatur', -4],
             'LinkIndoorHumidity'     => ['indoor_hum_varID', 'Raumluftfeuchte', -3],
@@ -488,11 +510,24 @@ class VentilationMoldGuard extends IPSModule
         ];
         foreach ($links as $ident => [$prop, $name, $pos]) {
             $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+            if (($id === false || $id == 0) && $groupCat > 0) {
+                $id = @IPS_GetObjectIDByIdent($ident, $groupCat);
+            }
+            if (($id === false || $id == 0)) {
+                // Link liegt ggf. noch im Ordner von vorher (Gruppierung ausgeschaltet)
+                $oldCat = $this->GetGroupCategory('GroupSensors');
+                if ($oldCat > 0) {
+                    $id = @IPS_GetObjectIDByIdent($ident, $oldCat);
+                }
+            }
             $target = $this->ReadPropertyInteger($prop);
             if ($show && $this->VMG_VariableIsValid($target)) {
+                if ($id !== false && $id > 0 && IPS_GetParent($id) != $parent) {
+                    IPS_SetParent($id, $parent);
+                }
                 if ($id === false || $id == 0) {
                     $id = IPS_CreateLink();
-                    IPS_SetParent($id, $this->InstanceID);
+                    IPS_SetParent($id, $parent);
                     IPS_SetIdent($id, $ident);
                     IPS_SetName($id, $name); // Name nur beim Anlegen, eigene Umbenennung bleibt erhalten
                     IPS_SetPosition($id, $pos);
@@ -667,6 +702,8 @@ class VentilationMoldGuard extends IPSModule
         $this->MaintainVariable('HeatLossPower', $this->Translate('Lüftungswärmeverlust (aktuell)'), VARIABLETYPE_FLOAT, 'VMG.Power', 50, $with_energy);
         $this->MaintainVariable('HeatLossEnergyVentilation', $this->Translate('Lüftungswärmeverlust (aktuelle/letzte Lüftung)'), VARIABLETYPE_FLOAT, 'VMG.Energy', 51, $with_energy);
         $this->MaintainVariable('HeatLossEnergyToday', $this->Translate('Lüftungswärmeverlust (heute)'), VARIABLETYPE_FLOAT, 'VMG.Energy', 52, $with_energy);
+
+        $this->MaintainVariable('Protocol', 'Protokoll', VARIABLETYPE_STRING, '~HTMLBox', 90, $this->ReadPropertyBoolean('with_log'));
 
         // Bestehende Instanzen: Variablen, die noch den früheren englischen Standardnamen tragen, auf Deutsch umbenennen.
         // Vom Benutzer selbst vergebene Namen bleiben unverändert.
@@ -946,6 +983,11 @@ class VentilationMoldGuard extends IPSModule
                 $this->UpdateFormField('calib_info', 'caption', $this->CalibrationInfoText());
                 IPS_ApplyChanges($this->InstanceID);
                 return;
+            case 'ClearProtocol':
+                $this->WriteAttributeString('protocol', json_encode([]));
+                $this->RenderProtocol([]);
+                $this->VMG_AddModuleActivity('Protokoll geleert');
+                return;
             case 'ResetStatistics':
                 $this->WriteAttributeString('climate', json_encode([]));
                 $this->VMG_AddModuleActivity('Statistik zurückgesetzt');
@@ -960,10 +1002,16 @@ class VentilationMoldGuard extends IPSModule
 
         switch ($ident) {
             case 'MonitorVentilation':
+                if ((bool) $this->GetValue($ident) != (bool) $value) {
+                    $this->Log('control', 'Lüftung überwachen: ' . ($value ? 'Ein' : 'Aus') . $this->TriggerSourceText());
+                }
                 $this->SetValue($ident, (bool) $value);
                 $this->CheckConditions();
                 break;
             case 'SuspendNotification':
+                if ((bool) $this->GetValue($ident) != (bool) $value) {
+                    $this->Log('control', 'Benachrichtigung aussetzen: ' . ($value ? 'Ja' : 'Nein') . $this->TriggerSourceText());
+                }
                 $this->SetValue($ident, (bool) $value);
                 break;
             default:
@@ -1159,6 +1207,7 @@ class VentilationMoldGuard extends IPSModule
     {
         $scriptID = $this->ReadPropertyInteger('lowering_scriptID');
         if ($this->VMG_IsValidID($scriptID) == false || IPS_ScriptExists($scriptID) == false) {
+            $this->Log('error', 'Temperaturabsenkung: Skript ' . $scriptID . ' existiert nicht');
             return $save;
         }
         $params = [
@@ -1168,6 +1217,9 @@ class VentilationMoldGuard extends IPSModule
         ];
         $r = @IPS_RunScriptWaitEx($scriptID, $params);
         $this->SendDebug(__FUNCTION__, 'IPS_RunScriptWaitEx(' . $scriptID . ') => ' . print_r($r, true), 0);
+        if ($this->OutputHasError($r)) {
+            $this->Log('error', 'Skript für Temperaturabsenkung meldet einen Fehler: ' . $this->ShortText((string) $r));
+        }
         if (is_string($r) && $r != '') {
             $j = @json_decode($r, true);
             if (is_array($j) && isset($j['save']) && is_array($j['save'])) {
@@ -1197,7 +1249,13 @@ class VentilationMoldGuard extends IPSModule
                         if ((float) GetValue($id) != $val) {
                             $r = @RequestAction($id, $val);
                             $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
+                            if ($r === false) {
+                                $this->Log('error', 'Solltemperatur von „' . IPS_GetName($id) . '“ konnte nicht gesetzt werden');
+                            }
                         }
+                    }
+                    if ($save != []) {
+                        $this->Log('control', 'Temperaturabsenkung gestartet: Solltemperatur ' . $this->Num((float) $val, 1) . ' °C (' . count($save) . (count($save) == 1 ? ' Thermostat)' : ' Thermostate)'));
                     }
                     break;
                 case self::LOWERING_MODE_TRIGGER:
@@ -1205,10 +1263,17 @@ class VentilationMoldGuard extends IPSModule
                     foreach (array_keys($save) as $id) {
                         $r = @RequestAction($id, $val);
                         $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
+                        if ($r === false) {
+                            $this->Log('error', 'Absenkung für „' . IPS_GetName($id) . '“ konnte nicht ausgelöst werden');
+                        }
+                    }
+                    if ($save != []) {
+                        $this->Log('control', 'Temperaturabsenkung gestartet (Auslösewert ' . $val . ')');
                     }
                     break;
                 case self::LOWERING_MODE_SCRIPT:
                     $save = $this->RunLoweringScript(true, $save);
+                    $this->Log('control', 'Temperaturabsenkung per Skript gestartet');
                     break;
             }
             $jstate['save'] = $save;
@@ -1216,6 +1281,10 @@ class VentilationMoldGuard extends IPSModule
             $jstate['repetition'] = 0;
         } else {
             $save = $jstate['save'] ?? [];
+            $wasLowered = in_array($jstate['step'] ?? 'inactive', ['lowered', 'notified']);
+            if ($wasLowered && ($save != [] || $lowering_mode == self::LOWERING_MODE_SCRIPT)) {
+                $this->Log('control', 'Temperaturabsenkung beendet, Solltemperaturen wiederhergestellt');
+            }
             switch ($lowering_mode) {
                 case self::LOWERING_MODE_TEMP:
                 case self::LOWERING_MODE_TRIGGER:
@@ -1224,6 +1293,9 @@ class VentilationMoldGuard extends IPSModule
                         if ($this->VMG_VariableIsValid($id) && GetValue($id) != $val) {
                             $r = @RequestAction($id, $val);
                             $this->SendDebug(__FUNCTION__, 'RequestAction(' . $id . ', ' . $val . ') => ' . $this->VMG_bool2str($r), 0);
+                            if ($r === false) {
+                                $this->Log('error', 'Solltemperatur von „' . IPS_GetName($id) . '“ konnte nicht zurückgesetzt werden');
+                            }
                         }
                     }
                     break;
@@ -1393,6 +1465,7 @@ class VentilationMoldGuard extends IPSModule
                 $this->WriteAttributeString('state', json_encode($jstate));
                 $this->MonitorTemperature(true);
                 $this->VMG_AddModuleActivity('Solltemperatur geändert (' . implode(',', $changed) . ') => Absenkung beibehalten, gesicherte Werte angepasst');
+                $this->Log('control', 'Solltemperatur während der Absenkung geändert: Absenkung bleibt, neuer Wert wird nach dem Lüften gesetzt');
                 break;
             case self::TEMP_CHANGE_STOP:
                 foreach ($changed as $id) {
@@ -1404,6 +1477,7 @@ class VentilationMoldGuard extends IPSModule
                 $this->SetCheckTimer(0, $jstate);
                 $this->WriteAttributeString('state', json_encode($jstate));
                 $this->VMG_AddModuleActivity('Solltemperatur geändert (' . implode(',', $changed) . ') => Absenkung beendet');
+                $this->Log('control', 'Solltemperatur während der Absenkung geändert: Absenkung beendet');
                 break;
             case self::TEMP_CHANGE_IGNORE:
                 break;
@@ -1543,6 +1617,12 @@ class VentilationMoldGuard extends IPSModule
         }
         $r = @IPS_RunScriptTextWaitEx($script, $params);
         $this->SendDebug(__FUNCTION__, 'reason=' . $params['reason'] . ' => ' . print_r($r, true), 0);
+        $reason = $this->NotificationReasonText((string) $params['reason']);
+        if ($r === false || $this->OutputHasError($r)) {
+            $this->Log('error', 'Benachrichtigung „' . $reason . '“ fehlgeschlagen' . (is_string($r) && $r != '' ? ': ' . $this->ShortText($r) : ''));
+        } else {
+            $this->Log('speech', 'Benachrichtigung gesendet: ' . $reason);
+        }
     }
 
     private function CalcByTimeunit(int $unit, int $val): int
@@ -1623,14 +1703,18 @@ class VentilationMoldGuard extends IPSModule
         }
         if ($ignoreQuietTime == false && $this->IsQuietTime()) {
             $this->SendDebug(__FUNCTION__, 'quiet time => skip: ' . $text, 0);
+            $this->Log('speech', 'Ansage wegen Ruhezeit übersprungen: „' . $text . '“');
             return false;
         }
         if (function_exists('ECHOREMOTE_TextToSpeech') == false) {
             $this->SendDebug(__FUNCTION__, 'module "Echo Remote" not installed', 0);
             $this->VMG_AddModuleActivity('Ansage nicht möglich: Modul "Echo Remote" ist nicht installiert');
+            $this->Log('error', 'Ansage nicht möglich: Modul „Echo Remote“ ist nicht installiert');
             return false;
         }
         $ok = false;
+        $okNames = [];
+        $failNames = [];
         foreach ($this->GetJsonProperty('tts_devices') as $dev) {
             $id = (int) ($dev['instanceID'] ?? 0);
             if ($this->VMG_IsValidID($id) == false || IPS_InstanceExists($id) == false) {
@@ -1649,8 +1733,21 @@ class VentilationMoldGuard extends IPSModule
             }
             $this->SendDebug(__FUNCTION__, 'echo ' . $id . ' volume=' . $volume . ' => ' . $this->VMG_bool2str($r) . ': ' . $text, 0);
             $ok = $ok || (bool) $r;
+            if ($r) {
+                $okNames[] = IPS_GetName($id);
+            } else {
+                $failNames[] = IPS_GetName($id);
+            }
         }
         $this->VMG_AddModuleActivity('Ansage: ' . $text . ($ok ? '' : ' (fehlgeschlagen)'));
+        if ($okNames != []) {
+            $this->Log('speech', 'Ansage an ' . implode(', ', $okNames) . ': „' . $text . '“');
+        }
+        if ($failNames != []) {
+            $this->Log('error', 'Ansage fehlgeschlagen, Echo nicht erreichbar: ' . implode(', ', $failNames));
+        } elseif ($okNames == []) {
+            $this->Log('error', 'Ansage fehlgeschlagen: kein gültiges Echo-Gerät ausgewählt');
+        }
         return $ok;
     }
 
@@ -2143,6 +2240,7 @@ class VentilationMoldGuard extends IPSModule
             } elseif ($phiNow - $minRh >= $this->ReadPropertyFloat('peak_rise')) {
                 $c['peak'] = ['since' => $now, 'base' => $minRh];
                 $this->VMG_AddModuleActivity(sprintf('Feuchtespitze erkannt (%.2f %% -> %.2f %%)', $minRh, $phiNow));
+                $this->Log('warn', 'Feuchtespitze erkannt: Raumfeuchte ' . $this->Num($minRh, 0) . ' → ' . $this->Num($phiNow, 0) . ' % in ' . $this->ReadPropertyInteger('peak_window') . ' min');
                 $peakNew = true;
             }
             $peakActive = isset($c['peak']);
@@ -2222,7 +2320,11 @@ class VentilationMoldGuard extends IPSModule
             $notifications[] = 'HumidityPeak';
         }
         $sensorStatus = (int) $v['SensorStatus'];
-        if ($sensorStatus != self::SENSOR_OK && (int) ($c['sensorStatus'] ?? self::SENSOR_OK) == self::SENSOR_OK) {
+        $prevSensorStatus = (int) ($c['sensorStatus'] ?? self::SENSOR_OK);
+        if ($sensorStatus != $prevSensorStatus) {
+            $this->Log('error', $sensorStatus == self::SENSOR_OK ? 'Sensoren wieder in Ordnung' : 'Sensorproblem: ' . ($v['SensorProblems'] ?? ''));
+        }
+        if ($sensorStatus != self::SENSOR_OK && $prevSensorStatus == self::SENSOR_OK) {
             $this->VMG_AddModuleActivity('Sensorproblem: ' . ($v['SensorProblems'] ?? ''));
             if ($suspended == false) {
                 $notifications[] = 'SensorFault';
@@ -2231,6 +2333,12 @@ class VentilationMoldGuard extends IPSModule
         $c['sensorStatus'] = $sensorStatus;
         if ($risk !== null && $risk != (int) ($c['risk'] ?? -1)) {
             $this->VMG_AddModuleActivity('Schimmelrisiko geändert auf ' . $risk . sprintf(' (Oberflächenfeuchte %.2f %%)', $v['WallSurfaceHumidity'] ?? 0));
+            if (isset($c['risk'])) {
+                $names = $this->RiskNames();
+                $this->Log('mold', 'Schimmelrisiko ' . ($names[(int) $c['risk']] ?? '?') . ' → ' . ($names[$risk] ?? '?')
+                    . ' (Wand ' . $this->Num($v['WallTemperature'] ?? null, 1) . ' °C, TF80 ' . $this->Num($v['TF80'] ?? null, 1)
+                    . ' °C, Feuchte an der Wand ' . $this->Num($v['WallSurfaceHumidity'] ?? null, 0) . ' %)');
+            }
         }
 
         $c = array_merge($c, [
@@ -2271,8 +2379,14 @@ class VentilationMoldGuard extends IPSModule
         }
         if (isset($v['RiskOfMold'])) {
             $this->VMG_SetValueIfChanged('CriticalDays7d', $critDays);
+            if ((bool) $this->GetValue('LongTermMoldWarning') != $longTerm) {
+                $this->Log('mold', $longTerm
+                    ? 'Langzeitwarnung Schimmel: an ' . $critDays . ' von 7 Tagen jeweils mindestens ' . $this->Num($limitH, 0) . ' h kritische Feuchte an der Wand'
+                    : 'Langzeitwarnung Schimmel aufgehoben');
+            }
             $this->VMG_SetValueIfChanged('LongTermMoldWarning', $longTerm);
         }
+        $this->LogHumidityLimit($v);
         if (isset($v['MinimumInsulation'])) {
             $this->VMG_SetValueIfChanged('MinimumInsulation', (bool) $v['MinimumInsulation']);
         }
@@ -2286,6 +2400,7 @@ class VentilationMoldGuard extends IPSModule
         if ($this->ReadPropertyBoolean('with_advice')) {
             $advice = $this->CalcVentilationAdvice($v, $closure, $triggerTime);
             if ($advice !== null) {
+                $this->LogAdviceChange($advice, $v);
                 $this->VMG_SetValueIfChanged('VentilationAdvice', $advice);
                 $this->HandleAnnouncements($advice, $v, $closure, $triggerTime, $suspended);
             }
@@ -2319,6 +2434,7 @@ class VentilationMoldGuard extends IPSModule
         if (($vs['day'] ?? '') != $today) {
             if (isset($vs['day'])) {
                 $this->VMG_AddModuleActivity(sprintf('Tageswerte zurückgesetzt (gestern %d Lüftungen, %.2f min)', (int) ($vs['count'] ?? 0), ((int) ($vs['seconds'] ?? 0)) / 60));
+                $this->LogDailySummary($vs);
             }
             $vs['day'] = $today;
             $vs['count'] = 0;
@@ -2404,6 +2520,14 @@ class VentilationMoldGuard extends IPSModule
                 $vs['reached'] = false;
                 $vs['wasOpen'] = false;
                 $vs['tooLong'] = false;
+                $rh = $this->ReadFloatVar('indoor_hum_varID');
+                if ($rh !== null) {
+                    $vs['rhStart'] = $rh;
+                } else {
+                    unset($vs['rhStart']);
+                }
+                $this->Log('vent', ($closure == self::CLOSURE_TILT ? 'Fenster gekippt' : 'Fenster geöffnet')
+                    . ($rh !== null ? ' (Raumfeuchte ' . $this->Num($rh, 0) . ' %)' : ''));
             }
             if ($closure == self::CLOSURE_OPEN) {
                 $vs['wasOpen'] = true;
@@ -2421,9 +2545,15 @@ class VentilationMoldGuard extends IPSModule
                 $this->VMG_SetValueIfChanged('LastVentilation', $since);
                 $this->VMG_SetValueIfChanged('LastVentilationDuration', round($dur / 60, 2));
                 $msg = sprintf('Lüftung gezählt: %s Uhr, %.2f min (heute %d)', date('H:i', $since), $dur / 60, $vs['count']);
+                $rh = $this->ReadFloatVar('indoor_hum_varID');
+                $this->Log('vent', 'Fenster geschlossen nach ' . $this->Num($dur / 60, 1) . ' min'
+                    . (isset($vs['rhStart']) && $rh !== null ? ', Raumfeuchte ' . $this->Num((float) $vs['rhStart'], 0) . ' → ' . $this->Num($rh, 0) . ' %' : '')
+                    . ' (' . (int) $vs['count'] . '. Lüftung heute)');
             } else {
                 $msg = sprintf('Fenster nur %.2f min offen, nicht als Lüftung gezählt', $dur / 60);
+                $this->Log('vent', 'Fenster nach ' . $this->Num($dur / 60, 1) . ' min geschlossen (kürzer als ' . $this->ReadPropertyInteger('vent_min_duration') . ' min, nicht gezählt)');
             }
+            unset($vs['rhStart']);
             $vs['openSince'] = 0;
             $vs['reached'] = false;
             $vs['wasOpen'] = false;
@@ -2475,6 +2605,7 @@ class VentilationMoldGuard extends IPSModule
             if (($vs['tooLong'] ?? false) == false) {
                 $vs['tooLong'] = true;
                 $this->VMG_AddModuleActivity(sprintf('Fenster seit %d min offen (Heizperiode)', round(($now - $since) / 60)));
+                $this->Log('warn', sprintf('Fenster seit %d min offen, bitte schließen (Heizperiode)', round(($now - $since) / 60)));
                 if ($suspended == false) {
                     $reasons[] = 'WindowOpenTooLong';
                     if ($hasEcho && $this->ReadPropertyBoolean('tts_on_too_long')) {
@@ -2495,6 +2626,7 @@ class VentilationMoldGuard extends IPSModule
             if (($vs['overdueNotified'] ?? false) == false) {
                 $vs['overdueNotified'] = true;
                 $this->VMG_AddModuleActivity(sprintf('Lange nicht gelüftet (seit %d h, Raumfeuchte %.2f %%)', intdiv($now - $lastEnd, 3600), $v['IndoorHumidity']));
+                $this->Log('warn', 'Lange nicht gelüftet: seit ' . intdiv($now - $lastEnd, 3600) . ' h, Raumfeuchte ' . $this->Num($v['IndoorHumidity'], 0) . ' %');
                 if ($suspended == false) {
                     $reasons[] = 'VentilationOverdue';
                 }
@@ -2517,5 +2649,384 @@ class VentilationMoldGuard extends IPSModule
             $this->Speak($text);
         }
         return $reasons;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Protokoll
+    // ------------------------------------------------------------------------------------------------------------
+
+    /** Kategorien: Kennung => [Bezeichnung, Farbe, Schalter-Eigenschaft ('' = immer)] */
+    private function LogCategories(): array
+    {
+        return [
+            'vent'    => ['Lüftung', '#2563eb', 'log_vent'],
+            'advice'  => ['Empfehlung', '#16a34a', 'log_advice'],
+            'warn'    => ['Warnung', '#ea8a0c', 'log_warn'],
+            'mold'    => ['Schimmel', '#9333ea', 'log_mold'],
+            'control' => ['Steuerung', '#0d9488', 'log_control'],
+            'speech'  => ['Ansage', '#6b7280', 'log_speech'],
+            'error'   => ['Fehler', '#dc2626', ''],
+        ];
+    }
+
+    /** Eintrag ins Protokoll; Fehler werden immer protokolliert */
+    private function Log(string $cat, string $msg)
+    {
+        $cats = $this->LogCategories();
+        $prop = $cats[$cat][2] ?? '';
+        if ($cat != 'error') {
+            if ($this->ReadPropertyBoolean('with_log') == false || ($prop != '' && $this->ReadPropertyBoolean($prop) == false)) {
+                return;
+            }
+        }
+        $this->SendDebug(__FUNCTION__, '[' . $cat . '] ' . $msg, 0);
+        if (IPS_SemaphoreEnter($this->SemaphoreID . '_log', 2000) == false) {
+            return;
+        }
+        $list = $this->GetJsonAttribute('protocol');
+        array_unshift($list, ['ts' => time(), 'cat' => $cat, 'msg' => $msg]);
+        $max = min(500, max(10, $this->ReadPropertyInteger('log_max')));
+        $list = array_slice($list, 0, $max);
+        $this->WriteAttributeString('protocol', json_encode($list));
+        IPS_SemaphoreLeave($this->SemaphoreID . '_log');
+        $this->RenderProtocol($list);
+    }
+
+    /** Protokoll als HTML-Tabelle in die Variable "Protokoll" schreiben (neueste oben) */
+    private function RenderProtocol(array $list)
+    {
+        if ($this->ReadPropertyBoolean('with_log') == false || @$this->GetIDForIdent('Protocol') == false) {
+            return;
+        }
+        $cats = $this->LogCategories();
+        $max = min(500, max(10, $this->ReadPropertyInteger('log_max')));
+        $rows = '';
+        foreach (array_slice($list, 0, $max) as $e) {
+            $cat = (string) ($e['cat'] ?? '');
+            [$label, $color] = $cats[$cat] ?? [$cat, '#6b7280'];
+            $bg = $cat == 'error' ? 'background:rgba(220,38,38,0.12);' : '';
+            $rows .= '<tr style="' . $bg . 'border-top:1px solid rgba(128,128,128,0.25)">'
+                . '<td style="padding:4px 8px;white-space:nowrap;opacity:0.75">' . date('d.m. H:i', (int) ($e['ts'] ?? 0)) . '</td>'
+                . '<td style="padding:4px 8px"><span style="display:inline-block;padding:1px 8px;border-radius:10px;font-size:0.8em;font-weight:600;color:#fff;background:' . $color . '">'
+                . htmlspecialchars($label) . '</span></td>'
+                . '<td style="padding:4px 8px;width:100%">' . htmlspecialchars((string) ($e['msg'] ?? '')) . '</td></tr>';
+        }
+        $html = $rows == ''
+            ? '<div style="padding:6px 8px;opacity:0.6">Noch keine Einträge</div>'
+            : '<table style="width:100%;border-collapse:collapse;font-size:0.9em">' . $rows . '</table>';
+        $this->VMG_SetValueIfChanged('Protocol', $html);
+    }
+
+    /** Auslöser einer Schaltaktion (Wochenplan, Ereignis, Visualisierung, Skript) als Text, '' wenn unbekannt */
+    private function TriggerSourceText(): string
+    {
+        $ips = $_IPS ?? ($GLOBALS['_IPS'] ?? []);
+        if (is_array($ips) == false) {
+            return '';
+        }
+        $eventID = (int) ($ips['EVENT'] ?? 0);
+        if ($eventID > 0 && @IPS_EventExists($eventID)) {
+            $event = IPS_GetEvent($eventID);
+            $kind = ((int) ($event['EventType'] ?? -1)) == 2 ? 'Wochenplan' : 'Ereignis';
+            return ' (durch ' . $kind . ' „' . IPS_GetName($eventID) . '“)';
+        }
+        $sender = (string) ($ips['SENDER'] ?? '');
+        if ($sender == '') {
+            return '';
+        }
+        if (stripos($sender, 'WebFront') !== false || stripos($sender, 'Visu') !== false || stripos($sender, 'Tile') !== false || stripos($sender, 'Console') !== false) {
+            return ' (von Hand)';
+        }
+        if (stripos($sender, 'Alexa') !== false || stripos($sender, 'HomeKit') !== false || stripos($sender, 'Google') !== false) {
+            return ' (per Sprachsteuerung)';
+        }
+        if (stripos($sender, 'Timer') !== false || stripos($sender, 'Event') !== false) {
+            return ' (durch Zeitplan)';
+        }
+        return ' (durch Skript)';
+    }
+
+    /** Zahl im deutschen Format, null => "–" */
+    private function Num(?float $v, int $digits): string
+    {
+        return $v === null ? '–' : number_format($v, $digits, ',', '.');
+    }
+
+    private function ShortText(string $text): string
+    {
+        $text = trim(preg_replace('/\s+/', ' ', strip_tags($text)));
+        return mb_strlen($text) > 160 ? mb_substr($text, 0, 157) . '…' : $text;
+    }
+
+    /** Skriptausgabe enthält eine PHP-Fehlermeldung? */
+    private function OutputHasError($r): bool
+    {
+        return is_string($r) && preg_match('/(Fatal error|Parse error|Warning|Error|Exception)\s*:/i', $r) === 1;
+    }
+
+    private function NotificationReasonText(string $reason): string
+    {
+        $map = [
+            'Duration'                 => 'Fenster offen',
+            'ReduceHumidityImpossible' => 'Entfeuchten durch Lüften nicht möglich',
+            'VentilationDone'          => 'Lüften fertig',
+            'MoldRisk'                 => 'Schimmelrisiko',
+            'MoldCriticalDuration'     => 'Kritische Dauer an der Wand',
+            'MoldLongTerm'             => 'Langzeitwarnung Schimmel',
+            'HumidityPeak'             => 'Feuchtespitze',
+            'SensorFault'              => 'Sensorproblem',
+            'WindowOpenTooLong'        => 'Fenster zu lange offen',
+            'VentilationOverdue'       => 'Lange nicht gelüftet',
+        ];
+        return $map[$reason] ?? $reason;
+    }
+
+    private function RiskNames(): array
+    {
+        return [
+            self::RISK_NONE         => 'Keins',
+            self::RISK_LOW          => 'Gering',
+            self::RISK_ELEVATED     => 'Erhöht',
+            self::RISK_HIGH         => 'Hoch',
+            self::RISK_CONDENSATION => 'Tauwasser',
+        ];
+    }
+
+    /** Hilfszustand des Protokolls lesen/schreiben (ohne Semaphore: Aufrufer sichert ab) */
+    private function UpdateLogState(callable $fn)
+    {
+        if (IPS_SemaphoreEnter($this->SemaphoreID . '_logstate', 2000) == false) {
+            return;
+        }
+        $ls = $this->GetJsonAttribute('logstate');
+        $msgs = [];
+        $fn($ls, $msgs);
+        $this->WriteAttributeString('logstate', json_encode($ls));
+        IPS_SemaphoreLeave($this->SemaphoreID . '_logstate');
+        foreach ($msgs as [$cat, $msg]) {
+            $this->Log($cat, $msg);
+        }
+    }
+
+    /** Raumfeuchte über/wieder unter dem Richtwert (Hysterese 2 %-Punkte) */
+    private function LogHumidityLimit(array $v)
+    {
+        $phi = $v['IndoorHumidity'] ?? null;
+        if ($phi === null) {
+            return;
+        }
+        $max = $this->GetIndoorHumidityMax();
+        $this->UpdateLogState(function (array &$ls, array &$msgs) use ($phi, $max, $v) {
+            $high = (bool) ($ls['humHigh'] ?? false);
+            if ($high == false && $phi > $max) {
+                $ls['humHigh'] = true;
+                $msgs[] = ['warn', 'Raumfeuchte ' . $this->Num($phi, 0) . ' % über Richtwert ' . $this->Num($max, 0) . ' %'
+                    . (isset($v['WallTemperature']) ? ' (Wand ' . $this->Num($v['WallTemperature'], 1) . ' °C)' : '')];
+            } elseif ($high && $phi <= $max - 2) {
+                $ls['humHigh'] = false;
+                $msgs[] = ['warn', 'Raumfeuchte wieder unter Richtwert: ' . $this->Num($phi, 0) . ' % (Richtwert ' . $this->Num($max, 0) . ' %)'];
+            }
+        });
+    }
+
+    /** Wechsel der Lüftungsempfehlung protokollieren; muss 3 min stabil sein ("Lüften fertig" sofort) */
+    private function LogAdviceChange(int $advice, array $v)
+    {
+        $this->UpdateLogState(function (array &$ls, array &$msgs) use ($advice, $v) {
+            $logged = isset($ls['advice']) ? (int) $ls['advice'] : null;
+            if ($advice == self::ADVICE_RUNNING || $advice === $logged) {
+                $ls['advice'] = $advice == self::ADVICE_RUNNING ? self::ADVICE_RUNNING : $logged;
+                unset($ls['pending'], $ls['pendingSince']);
+                return;
+            }
+            if ($advice != self::ADVICE_CLOSE) {
+                if (($ls['pending'] ?? null) !== $advice) {
+                    $ls['pending'] = $advice;
+                    $ls['pendingSince'] = time();
+                    return;
+                }
+                if (time() - (int) $ls['pendingSince'] < 180) {
+                    return;
+                }
+            }
+            unset($ls['pending'], $ls['pendingSince']);
+            $ls['advice'] = $advice;
+
+            $rh = isset($v['IndoorHumidity']) ? 'Raumfeuchte ' . $this->Num($v['IndoorHumidity'], 0) . ' %' : '';
+            $wall = isset($v['WallSurfaceHumidity']) ? ', Feuchte an der Wand ' . $this->Num($v['WallSurfaceHumidity'], 0) . ' %' : '';
+            $spec = isset($v['IndoorSpecificHumidity'], $v['OutsideSpecificHumidity'])
+                ? $this->Num($v['IndoorSpecificHumidity'], 1) . ' g/kg innen, ' . $this->Num($v['OutsideSpecificHumidity'], 1) . ' g/kg außen'
+                : '';
+            switch ($advice) {
+                case self::ADVICE_RECOMMENDED:
+                case self::ADVICE_URGENT:
+                    $msgs[] = ['advice', ($advice == self::ADVICE_URGENT ? 'Lüften dringend: ' : 'Lüften empfohlen: ') . $rh . ' (Richtwert ' . $this->Num($this->GetIndoorHumidityMax(), 0) . ' %)' . $wall
+                        . ($spec != '' ? ', außen trockener (' . $spec . ')' : '')];
+                    break;
+                case self::ADVICE_NOT_USEFUL:
+                    $msgs[] = ['advice', 'Lüften nicht sinnvoll, außen feuchter' . ($spec != '' ? ' (' . $spec . ')' : '') . ($rh != '' ? ', ' . $rh : '')];
+                    break;
+                case self::ADVICE_CLOSE:
+                    $vs = $this->GetJsonAttribute('ventilation');
+                    $detail = isset($vs['rhStart'], $v['IndoorHumidity']) ? ': Raumfeuchte ' . $this->Num((float) $vs['rhStart'], 0) . ' → ' . $this->Num($v['IndoorHumidity'], 0) . ' %' : '';
+                    $msgs[] = ['advice', 'Lüften fertig, Fenster schließen' . $detail];
+                    break;
+                case self::ADVICE_NONE:
+                    if (in_array($logged, [self::ADVICE_RECOMMENDED, self::ADVICE_URGENT, self::ADVICE_NOT_USEFUL], true)) {
+                        $msgs[] = ['advice', 'Lüften nicht mehr nötig' . ($rh != '' ? ' (' . $rh . ')' : '')];
+                    }
+                    break;
+            }
+        });
+    }
+
+    /** Tagesbilanz des abgelaufenen Tages (beim Tageswechsel um 0:00 Uhr) */
+    private function LogDailySummary(array $vs)
+    {
+        $d = DateTime::createFromFormat('Ymd', (string) $vs['day']);
+        $label = $d ? $d->format('d.m.') : (string) $vs['day'];
+        $count = (int) ($vs['count'] ?? 0);
+        $elevated = (bool) ($vs['elevated'] ?? false);
+        $enough = (bool) ($vs['enough'] ?? false);
+        $needed = $elevated && $enough == false;
+        $cat = $needed && $this->ReadPropertyBoolean('log_warn') ? 'warn' : 'vent';
+        if ($count == 0) {
+            $this->Log($cat, 'Tagesbilanz ' . $label . ': heute nicht gelüftet' . ($needed ? ', obwohl die Raumfeuchte erhöht war' : ''));
+            return;
+        }
+        $status = $enough ? 'ausreichend gelüftet' : ($elevated ? 'nicht ausreichend gelüftet' : 'Lüften war nicht nötig');
+        $this->Log($cat, 'Tagesbilanz ' . $label . ': ' . $count . ($count == 1 ? ' Lüftung, ' : ' Lüftungen, ')
+            . $this->Num(((int) ($vs['seconds'] ?? 0)) / 60, 0) . ' min, ' . $status);
+    }
+
+    // ------------------------------------------------------------------------------------------------------------
+    // Variablengruppen (Ordner mit Links; die Variablen selbst bleiben direkt unter der Instanz)
+    // ------------------------------------------------------------------------------------------------------------
+
+    /** Ordner-Ident => [Name, Position, Icon, Variablen-Idents]; nicht genannte Variablen bleiben oben sichtbar */
+    private function VariableGroups(): array
+    {
+        return [
+            'GroupVentilation' => ['Lüftung heute', 100, 'Window', [
+                'TriggerTime', 'VentilationsToday', 'LastVentilation', 'LastVentilationDuration', 'VentilationDurationToday',
+                'RecommendedVentilationDuration', 'VentilationStatusToday',
+            ]],
+            'GroupWarnings' => ['Warnungen', 101, 'Warning', [
+                'HumidityPeak', 'WindowOpenTooLong', 'VentilationOverdue', 'LongTermMoldWarning',
+            ]],
+            'GroupMold' => ['Schimmelschutz (Wand)', 102, 'Shutter', [
+                'WallTemperature', 'WallSurfaceHumidity', 'TF60', 'TF70', 'TF80', 'MoldSafetyMargin', 'MaxIndoorHumidity',
+                'TemperatureFactor', 'MinimumInsulation', 'CriticalHours24h', 'CriticalHours7d', 'CriticalDays7d',
+            ]],
+            'GroupHumidity' => ['Feuchte & Taupunkt', 103, 'Drops', [
+                'ReduceHumidityPossible', 'IndoorDewpoint', 'IndoorAbsoluteHumidity', 'IndoorSpecificHumidity',
+                'OutsideDewpoint', 'OutsideAbsoluteHumidity', 'OutsideSpecificHumidity', 'HumidityDifference',
+            ]],
+            'GroupSensors' => ['Messwerte', 104, 'Temperature', []], // Links auf die Sensoren (MaintainSensorLinks)
+            'GroupEnergy'  => ['Energie', 105, 'Electricity', [
+                'HeatLossPower', 'HeatLossEnergyVentilation', 'HeatLossEnergyToday',
+            ]],
+            'GroupControl' => ['Steuerung', 106, 'Gear', [
+                'MonitorVentilation', 'SuspendNotification',
+            ]],
+        ];
+    }
+
+    private function GetGroupCategory(string $ident): int
+    {
+        $id = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        return ($id !== false && $id > 0 && IPS_CategoryExists($id)) ? (int) $id : 0;
+    }
+
+    private function SensorLinksWanted(): bool
+    {
+        if ($this->ReadPropertyBoolean('show_sensor_links') == false) {
+            return false;
+        }
+        foreach (['indoor_temp_varID', 'indoor_hum_varID', 'outside_temp_varID', 'outside_hum_varID'] as $prop) {
+            if ($this->VMG_VariableIsValid($this->ReadPropertyInteger($prop))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function MaintainGroups()
+    {
+        $on = $this->ReadPropertyBoolean('group_variables');
+        $groups = $this->VariableGroups();
+
+        // 1. benötigte Ordner anlegen
+        $members = [];
+        foreach ($groups as $g => [$name, $pos, $icon, $idents]) {
+            $members[$g] = [];
+            if ($on == false) {
+                continue;
+            }
+            foreach ($idents as $ident) {
+                $vid = @$this->GetIDForIdent($ident);
+                if ($vid) {
+                    $members[$g][$ident] = (int) $vid;
+                }
+            }
+            $need = $members[$g] != [] || ($g == 'GroupSensors' && $this->SensorLinksWanted());
+            if ($need && $this->GetGroupCategory($g) == 0) {
+                $cid = IPS_CreateCategory();
+                IPS_SetParent($cid, $this->InstanceID);
+                IPS_SetIdent($cid, $g);
+                IPS_SetName($cid, $name); // Name nur beim Anlegen, eigene Umbenennung bleibt erhalten
+                IPS_SetPosition($cid, $pos);
+                IPS_SetIcon($cid, $icon);
+            }
+        }
+
+        // 2. Links auf die Sensoren (liegen im Ordner "Messwerte" oder direkt unter der Instanz)
+        $this->MaintainSensorLinks();
+
+        // 3. Links auf die Variablen pflegen, Originale ausblenden, leere Ordner entfernen
+        $hiddenNow = [];
+        foreach ($groups as $g => $def) {
+            $cid = $this->GetGroupCategory($g);
+            if ($cid == 0) {
+                continue;
+            }
+            foreach ($members[$g] as $ident => $vid) {
+                $lid = @IPS_GetObjectIDByIdent('V_' . $ident, $cid);
+                if ($lid === false || $lid == 0) {
+                    $lid = IPS_CreateLink();
+                    IPS_SetParent($lid, $cid);
+                    IPS_SetIdent($lid, 'V_' . $ident);
+                    IPS_SetName($lid, IPS_GetName($vid));
+                    IPS_SetPosition($lid, (int) IPS_GetObject($vid)['ObjectPosition']);
+                }
+                if ((int) IPS_GetLink($lid)['TargetID'] != $vid) {
+                    IPS_SetLinkTargetID($lid, $vid);
+                }
+                if (IPS_GetObject($vid)['ObjectIsHidden'] == false) {
+                    IPS_SetHidden($vid, true);
+                }
+                $hiddenNow[] = $ident;
+            }
+            foreach (IPS_GetChildrenIDs($cid) as $child) {
+                $ident = (string) IPS_GetObject($child)['ObjectIdent'];
+                if (strpos($ident, 'V_') === 0 && isset($members[$g][substr($ident, 2)]) == false && IPS_LinkExists($child)) {
+                    IPS_DeleteLink($child);
+                }
+            }
+            if (IPS_GetChildrenIDs($cid) == []) {
+                IPS_DeleteCategory($cid);
+            }
+        }
+
+        // vom Modul ausgeblendete Variablen wieder einblenden, wenn sie nicht mehr gruppiert sind
+        foreach ($this->GetJsonAttribute('grouped') as $ident) {
+            if (in_array($ident, $hiddenNow) == false) {
+                $vid = @$this->GetIDForIdent((string) $ident);
+                if ($vid && IPS_GetObject($vid)['ObjectIsHidden']) {
+                    IPS_SetHidden($vid, false);
+                }
+            }
+        }
+        $this->WriteAttributeString('grouped', json_encode($hiddenNow));
     }
 }
