@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 1.5 (11.12.2026)
+  - Entfernt: Lüftungswärmeverlust (Leistung, Energie je Lüftung und Tag) samt Eingaben Raumfläche, Raumhöhe und Luftwechsel. Vorhandene Variablen und die Dummy-Instanz "Energie" werden beim Übernehmen gelöscht
+
 - 1.4 (11.12.2026)
   - Änderung: Variablen werden in Dummy-Instanzen gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz (Wand), Feuchte & Taupunkt, Messwerte, Energie) statt in Ordnern mit Links. Die Variablen ziehen um, nichts wird mehr ausgeblendet; IDs und Archivdaten bleiben erhalten
   - Ordner, Links und ausgeblendete Variablen aus 1.3 werden beim Übernehmen automatisch aufgeräumt

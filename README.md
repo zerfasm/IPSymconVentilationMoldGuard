@@ -22,13 +22,12 @@ Weiterentwicklung von [VentilationMonitoring](https://github.com/demel42/IPSymco
 - **Sensorüberwachung**: Warnung bei Ausfall oder unplausiblen Messwerten
 - **Lüftungsempfehlung** (Raumfeuchte, Oberflächenfeuchte, Feuchtespitzen), **empfohlene Stoßlüftungsdauer**, **Trocknungspotenzial**
 - **Absolute und spezifische Feuchte** innen/außen, „Entfeuchten durch Lüften möglich“
-- **Lüftungswärmeverlust**: aktuelle Leistung (W), Energie der aktuellen/letzten Lüftung und des Tages (kWh), Raumgröße über Fläche und Höhe
 - **„Lüften fertig“** als Ansage über Alexa (Modul Echo Remote), mehrere Echo-Geräte, Ruhezeit, Wiederholung
 - **Messwerte in der Instanz:** optional Links auf die vier Sensoren (Raum-/Außentemperatur, Raum-/Außenluftfeuchte), damit alle Werte beisammen stehen
 - **Lüftungen zählen:** Lüftungen heute, letzte Lüftung (Beginn und Dauer), Lüftungsdauer heute, „Heute ausreichend gelüftet“ (Reset um 0:00 Uhr)
 - **Erinnerungen:** „Fenster zu lange offen“ (Heizperiode) und „Lange nicht gelüftet“ (bei hoher Raumfeuchte), jeweils mit Ansage
 - **Protokoll** mit Uhrzeit und farbigen Kategorien (Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage, Fehler), einzeln abschaltbar, Fehler immer, Tagesbilanz um 0:00 Uhr
-- **Variablen in Dummy-Instanzen** thematisch gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie), abschaltbar
+- **Variablen in Dummy-Instanzen** thematisch gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte), abschaltbar
 
 Alle Float-Variablen haben Profile mit **2 Nachkommastellen** (`VMG.*`).
 
@@ -60,7 +59,6 @@ Das Modul hat eigene GUIDs und kann parallel zum Original installiert werden. Es
 | Wandoberflächentemperatur | θsi = θe + fRsi·(θi − θe) |
 | Oberflächenfeuchte | φsi = e_innen / E(θsi) |
 | max. Raumfeuchte | φi,max = 80 % · E(θsi) / E(θi) |
-| Lüftungswärmeverlust | P = 0,34 Wh/(m³K) · V · n · (θi − θe), V = Raumfläche · Raumhöhe |
 
 Kontrolle mit dem Referenzfall der DIN 4108-2 (20 °C / 50 %, außen −5 °C): TF80 = 12,62 °C, entspricht fRsi = 0,70.
 
@@ -158,8 +156,6 @@ Die Formel des Originals θsi = θi + (0,13 / R)·(θe − θi) ist physikalisch
 | Feuchtespitzen erkennen | an | Anstieg um 10 % in 10 min |
 | Langzeitwarnung ab | 3 Tage | Tage mit ≥ 12 h über der Schimmelgrenze innerhalb von 7 Tagen |
 | Sensorausfall nach | 120 min | 0 = aus |
-| Raumfläche, Raumhöhe | 20 m², 2,50 m | für den Lüftungswärmeverlust |
-| Luftwechsel gekippt/offen | 2 / 10 1/h | für den Lüftungswärmeverlust |
 | Echo-Geräte, Ansagetexte, Ruhezeit | –, 22:00 bis 07:00 | Sprachausgabe „Lüften fertig“ |
 | Berechnungsintervall | 1 min | Neuberechnung zusätzlich zu Änderungen der Messwerte |
 
@@ -194,7 +190,7 @@ Bei offenem oder gekipptem Fenster in der Heizperiode (außen kälter als „Hei
 
 Während einer erkannten Feuchtespitze (Duschen) gilt nur das Feuchte-Kriterium bzw. die Obergrenze. Im Sommer (keine Heizperiode) gibt es keine Schließ-Meldung über Zeit, da kein Energieverlust entsteht.
 
-**Rolle der Raumgröße:** Für Wandtemperatur, Taupunkt, TF-Werte und Schimmelrisiko spielt die Raumgröße keine Rolle, nur Temperatur und Feuchte. Sie wirkt auf den Lüftungswärmeverlust (Eingabe als Fläche in m² und Raumhöhe, Standard 2,50 m) und indirekt über das Feuchte-Kriterium auf „Lüften fertig“.
+**Rolle der Raumgröße:** Sie muss nicht eingegeben werden. Für Wandtemperatur, Taupunkt, TF-Werte und Schimmelrisiko spielt sie keine Rolle, und „Lüften fertig“ berücksichtigt sie automatisch über das Feuchte-Kriterium.
 
 ### Messwerte in der Instanz anzeigen
 
@@ -228,7 +224,6 @@ Laufende Messwerte werden bewusst nicht protokolliert (dafür ist das Archiv da)
 | Schimmelschutz (Wand) | Wandtemperatur, Feuchte an der Wand, TF60/70/80, Sicherheitsabstand, max. Raumluftfeuchte, fRsi, Mindestwärmeschutz, kritische Stunden und Tage |
 | Feuchte & Taupunkt | Taupunkte, absolute und spezifische Feuchte innen/außen, Trocknungspotenzial, Entfeuchten möglich |
 | Messwerte | Links auf die vier Sensoren |
-| Energie | Lüftungswärmeverlust (nur wenn aktiviert) |
 
 Die Variablen **ziehen um** (keine Kopien, nichts ausgeblendet); ID, Archivdaten und eigene Skripte bleiben erhalten. Sollte Symcon das Verschieben einer Variable einmal verweigern, legt das Modul sie in der Dummy-Instanz neu an und übernimmt den aktuellen Wert (deren Archivdaten beginnen dann neu). Dummy-Instanzen ohne Inhalt entfallen. Namen der Dummy-Instanzen dürfen geändert werden. Ausschalten holt alle Variablen zurück direkt an die Instanz. Ordner und Links aus Version 1.3 werden beim Übernehmen automatisch entfernt.
 
@@ -306,15 +301,12 @@ Unverändert zum Original: Parameter `instanceID`, `lower` (true/false), `save` 
 | IndoorAbsoluteHumidity, OutsideAbsoluteHumidity | float | VMG.AbsoluteHumidity |
 | IndoorSpecificHumidity, OutsideSpecificHumidity | float | VMG.SpecificHumidity |
 | HumidityDifference | float | VMG.HumidityDifference |
-| HeatLossPower | float | VMG.Power |
-| HeatLossEnergyVentilation, HeatLossEnergyToday | float | VMG.Energy |
 | Protocol | string | ~HTMLBox |
 
 ## 8. Annahmen und Grenzen
 
 - Stationäres, eindimensionales Wandmodell. Wärmebrücken (Ecken, Fensterlaibungen, Rollladenkästen) können deutlich kälter sein; dafür Rsi = 0,25 verwenden oder fRsi der Wärmebrücke direkt eintragen bzw. einen Oberflächensensor nutzen.
 - Raumfeuchte wird als gleichmäßig angenommen; hinter Möbeln kann sie lokal höher sein.
-- Die Luftwechselraten bei Fensterlüftung schwanken stark (Wind, Temperaturdifferenz); die Energiewerte sind Schätzwerte.
 - „Kritische Stunden“ werden auf Stundenbasis gezählt; das 24-h-Fenster umfasst daher 24 bis 25 Stunden.
 - Das Modul ersetzt keine Bauteilbewertung durch einen Sachverständigen.
 

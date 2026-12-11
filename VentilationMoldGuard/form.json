@@ -405,59 +405,6 @@
         },
         {
             "type": "ExpansionPanel",
-            "caption": "Lüftungswärmeverlust (Energie)",
-            "expanded": false,
-            "items": [
-                {
-                    "type": "CheckBox",
-                    "name": "with_energy",
-                    "caption": "Lüftungswärmeverlust berechnen"
-                },
-                {
-                    "type": "RowLayout",
-                    "items": [
-                        {
-                            "type": "NumberSpinner",
-                            "name": "room_area",
-                            "caption": "Raumfläche",
-                            "digits": 1,
-                            "minimum": 0,
-                            "maximum": 500,
-                            "suffix": " m²"
-                        },
-                        {
-                            "type": "NumberSpinner",
-                            "name": "room_height",
-                            "caption": "Raumhöhe",
-                            "digits": 2,
-                            "minimum": 1.5,
-                            "maximum": 6,
-                            "suffix": " m"
-                        }
-                    ]
-                },
-                {
-                    "type": "NumberSpinner",
-                    "name": "ach_tilt",
-                    "caption": "Luftwechselrate bei gekipptem Fenster",
-                    "digits": 1,
-                    "minimum": 0,
-                    "maximum": 50,
-                    "suffix": " 1/h"
-                },
-                {
-                    "type": "NumberSpinner",
-                    "name": "ach_open",
-                    "caption": "Luftwechselrate bei geöffnetem Fenster",
-                    "digits": 1,
-                    "minimum": 0,
-                    "maximum": 100,
-                    "suffix": " 1/h"
-                }
-            ]
-        },
-        {
-            "type": "ExpansionPanel",
             "caption": "Bedingung zur Erkennung eines offenen Fensters",
             "expanded": false,
             "items": [
@@ -1077,7 +1024,7 @@
                 {
                     "type": "CheckBox",
                     "name": "group_variables",
-                    "caption": "Variablen in Dummy-Instanzen gruppieren (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie). Aus = alle Variablen direkt an der Instanz"
+                    "caption": "Variablen in Dummy-Instanzen gruppieren (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte). Aus = alle Variablen direkt an der Instanz"
                 }
             ]
         }
@@ -1198,7 +1145,7 @@
                 },
                 {
                     "type": "Button",
-                    "caption": "Statistik zurücksetzen (kritische Stunden, Energie)",
+                    "caption": "Statistik zurücksetzen (kritische Stunden)",
                     "onClick": "IPS_RequestAction($id, \"ResetStatistics\", \"\");"
                 },
                 {

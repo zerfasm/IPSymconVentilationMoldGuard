@@ -14,7 +14,6 @@ require_once __DIR__ . '/../libs/ModuleHelper.php';
  *   - Schimmelrisiko in 5 Stufen inkl. Dauer kritischer Bedingungen (24 h / 7 Tage)
  *   - Lüftungsempfehlung (Raumfeuchte, Oberflächenfeuchte, Feuchtespitzen), Stoßlüftdauer
  *   - Kalibrierung des Wandmodells per Thermometer-Messung
- *   - Lüftungswärmeverlust (Leistung, Energie je Lüftung und Tag)
  */
 class VentilationMoldGuard extends IPSModule
 {
@@ -202,12 +201,6 @@ class VentilationMoldGuard extends IPSModule
         $this->RegisterPropertyString('tts_quiet_from', json_encode(['hour' => 22, 'minute' => 0, 'second' => 0]));
         $this->RegisterPropertyString('tts_quiet_to', json_encode(['hour' => 7, 'minute' => 0, 'second' => 0]));
 
-        // Energie
-        $this->RegisterPropertyBoolean('with_energy', false);
-        $this->RegisterPropertyFloat('room_area', 20);
-        $this->RegisterPropertyFloat('room_height', 2.5);
-        $this->RegisterPropertyFloat('ach_tilt', 2.0);
-        $this->RegisterPropertyFloat('ach_open', 10.0);
 
         // Protokoll und Darstellung
         $this->RegisterPropertyBoolean('with_log', true);
@@ -309,9 +302,8 @@ class VentilationMoldGuard extends IPSModule
         $with_reduce_humidity = $this->ReadPropertyBoolean('with_reduce_humidity');
         $with_mold_protection = $this->ReadPropertyBoolean('with_mold_protection');
         $with_advice = $this->ReadPropertyBoolean('with_advice');
-        $with_energy = $this->ReadPropertyBoolean('with_energy');
 
-        if ($this->HasWindowConditions() == false && !$with_calculations && !$with_reduce_humidity && !$with_mold_protection && !$with_advice && !$with_energy) {
+        if ($this->HasWindowConditions() == false && !$with_calculations && !$with_reduce_humidity && !$with_mold_protection && !$with_advice) {
             $r[] = $this->Translate('Nichts zu tun: Fensterbedingung definieren oder mindestens eine Funktion aktivieren');
         }
 
@@ -331,9 +323,6 @@ class VentilationMoldGuard extends IPSModule
         }
         if ($with_advice) {
             $required['Lüftungsempfehlung'] = ['indoor_temp_varID', 'indoor_hum_varID'];
-        }
-        if ($with_energy) {
-            $required['Lüftungswärmeverlust'] = ['outside_temp_varID', 'indoor_temp_varID'];
         }
         $captions = [
             'outside_temp_varID' => 'Außentemperatur',
@@ -385,10 +374,6 @@ class VentilationMoldGuard extends IPSModule
 
         if ($this->GetJsonProperty('tts_devices') != [] && $with_advice == false) {
             $r[] = $this->Translate('Für Ansagen muss die Lüftungsempfehlung aktiviert sein');
-        }
-
-        if ($with_energy && $this->GetRoomVolume() <= 0) {
-            $r[] = $this->Translate('Raumfläche und Raumhöhe müssen größer als 0 sein');
         }
 
         $max_repetitions = $this->ReadPropertyInteger('max_repetitions');
@@ -639,8 +624,6 @@ class VentilationMoldGuard extends IPSModule
         $this->VMG_MaintainProfile('VMG.Factor', VARIABLETYPE_FLOAT, '', '', 0, 1, 0, 2, 'Gauge');
         $this->VMG_MaintainProfile('VMG.Hours', VARIABLETYPE_FLOAT, '', ' h', 0, 168, 0, 2, 'Clock');
         $this->VMG_MaintainProfile('VMG.Minutes', VARIABLETYPE_FLOAT, '', ' min', 0, 60, 0, 2, 'Clock');
-        $this->VMG_MaintainProfile('VMG.Power', VARIABLETYPE_FLOAT, '', ' W', 0, 5000, 0, 2, 'Flame');
-        $this->VMG_MaintainProfile('VMG.Energy', VARIABLETYPE_FLOAT, '', ' kWh', 0, 100, 0, 2, 'Electricity');
     }
 
     private function MaintainVariables()
@@ -650,11 +633,10 @@ class VentilationMoldGuard extends IPSModule
         $with_reduce_humidity = $this->ReadPropertyBoolean('with_reduce_humidity');
         $with_mold = $this->ReadPropertyBoolean('with_mold_protection');
         $with_advice = $this->ReadPropertyBoolean('with_advice');
-        $with_energy = $this->ReadPropertyBoolean('with_energy');
         $monitoring_control = $this->ReadPropertyBoolean('monitoring_control');
         $notification_control = $this->ReadPropertyBoolean('notification_control');
 
-        // ClosureState wird immer gepflegt, da Lüftungsempfehlung und Energieberechnung darauf zugreifen
+        // ClosureState wird immer gepflegt, da die Lüftungsempfehlung darauf zugreift
         $this->VarMaintain('ClosureState', $this->Translate('Fensterzustand'), VARIABLETYPE_INTEGER, 'VMG.ClosureState', 1, true);
         $this->VarMaintain('TriggerTime', $this->Translate('Fenster geöffnet um'), VARIABLETYPE_INTEGER, '~UnixTimestamp', 2, $hasWindows);
         $this->VarMaintain('MonitorVentilation', $this->Translate('Lüftung überwachen'), VARIABLETYPE_BOOLEAN, '~Switch', 3, $monitoring_control);
@@ -701,9 +683,10 @@ class VentilationMoldGuard extends IPSModule
         $this->VarMaintain('OutsideSpecificHumidity', $this->Translate('Spezifische Feuchte (außen)'), VARIABLETYPE_FLOAT, 'VMG.SpecificHumidity', 45, $with_calculations);
         $this->VarMaintain('HumidityDifference', $this->Translate('Trocknungspotenzial (absolute Feuchte innen - außen)'), VARIABLETYPE_FLOAT, 'VMG.HumidityDifference', 46, $with_calculations);
 
-        $this->VarMaintain('HeatLossPower', $this->Translate('Lüftungswärmeverlust (aktuell)'), VARIABLETYPE_FLOAT, 'VMG.Power', 50, $with_energy);
-        $this->VarMaintain('HeatLossEnergyVentilation', $this->Translate('Lüftungswärmeverlust (aktuelle/letzte Lüftung)'), VARIABLETYPE_FLOAT, 'VMG.Energy', 51, $with_energy);
-        $this->VarMaintain('HeatLossEnergyToday', $this->Translate('Lüftungswärmeverlust (heute)'), VARIABLETYPE_FLOAT, 'VMG.Energy', 52, $with_energy);
+        // Lüftungswärmeverlust entfernt (v1.5): vorhandene Variablen löschen
+        foreach (['HeatLossPower', 'HeatLossEnergyVentilation', 'HeatLossEnergyToday'] as $ident) {
+            $this->VarMaintain($ident, '', VARIABLETYPE_FLOAT, '', 0, false);
+        }
 
         $this->VarMaintain('Protocol', 'Protokoll', VARIABLETYPE_STRING, '~HTMLBox', 90, $this->ReadPropertyBoolean('with_log'));
 
@@ -740,9 +723,6 @@ class VentilationMoldGuard extends IPSModule
             'OutsideAbsoluteHumidity'        => ['Outside absolute humidity', 'Absolute Feuchte (außen)'],
             'OutsideSpecificHumidity'        => ['Outside specific humidity', 'Spezifische Feuchte (außen)'],
             'HumidityDifference'             => ['Drying potential (absolute humidity indoor - outside)', 'Trocknungspotenzial (absolute Feuchte innen - außen)'],
-            'HeatLossPower'                  => ['Ventilation heat loss (current)', 'Lüftungswärmeverlust (aktuell)'],
-            'HeatLossEnergyVentilation'      => ['Ventilation heat loss (current/last ventilation)', 'Lüftungswärmeverlust (aktuelle/letzte Lüftung)'],
-            'HeatLossEnergyToday'            => ['Ventilation heat loss (today)', 'Lüftungswärmeverlust (heute)'],
         ];
         foreach ($renames as $ident => $names) {
             $id = $this->VarID($ident);
@@ -884,8 +864,6 @@ class VentilationMoldGuard extends IPSModule
             'MaxIndoorHumidity'              => ['Max. Raumluftfeuchte (schimmelsicher)', ' %'],
             'ReduceHumidityPossible'         => ['Entfeuchten durch Lüften möglich', ''],
             'RecommendedVentilationDuration' => ['Empfohlene Stoßlüftungsdauer', ' min'],
-            'HeatLossPower'                  => ['Lüftungswärmeverlust (aktuell)', ' W'],
-            'RoomVolume'                     => ['Raumvolumen', ' m³'],
             'CriticalDays7d'                 => ['Tage mit kritischer Dauer (7 Tage)', ''],
             'HumidityPeak'                   => ['Feuchtespitze (z. B. Duschen) erkannt', ''],
             'SensorProblems'                 => ['Sensorprobleme', ''],
@@ -1795,7 +1773,7 @@ class VentilationMoldGuard extends IPSModule
     }
 
     // ------------------------------------------------------------------------------------------------------------
-    // Raumklima, Schimmelschutz, Energie
+    // Raumklima, Schimmelschutz
     // ------------------------------------------------------------------------------------------------------------
 
     /** innerer Wärmeübergangswiderstand Rsi gemäß gewählter Wandsituation */
@@ -1857,11 +1835,6 @@ class VentilationMoldGuard extends IPSModule
 
     /** liest einen Messwert; unplausible Werte werden verworfen (null) */
     /** Raumvolumen in m³ aus Fläche und Höhe */
-    private function GetRoomVolume(): float
-    {
-        return max(0.0, $this->ReadPropertyFloat('room_area')) * max(0.0, $this->ReadPropertyFloat('room_height'));
-    }
-
     private function ReadFloatVar(string $prop): ?float
     {
         $id = $this->ReadPropertyInteger($prop);
@@ -2029,19 +2002,6 @@ class VentilationMoldGuard extends IPSModule
             $v['RecommendedVentilationDuration'] = VMGBuildingPhysics::RecommendedVentilationDuration($te);
         }
 
-        // Lüftungswärmeverlust
-        if ($ti !== null && $te !== null && $this->VarID('ClosureState')) {
-            $closure = (int) $this->VarGet('ClosureState');
-            $ach = 0.0;
-            if ($closure == self::CLOSURE_OPEN) {
-                $ach = $this->ReadPropertyFloat('ach_open');
-            } elseif ($closure == self::CLOSURE_TILT) {
-                $ach = $this->ReadPropertyFloat('ach_tilt');
-            }
-            $v['RoomVolume'] = $this->GetRoomVolume();
-            $v['HeatLossPower'] = VMGBuildingPhysics::VentilationHeatLoss($this->GetRoomVolume(), $ach, $ti, $te);
-        }
-
         return $v;
     }
 
@@ -2147,7 +2107,7 @@ class VentilationMoldGuard extends IPSModule
     }
 
     /**
-     * Aktualisiert alle Klimavariablen; integriert zeitabhängige Größen (kritische Stunden, Energie)
+     * Aktualisiert alle Klimavariablen; integriert zeitabhängige Größen (kritische Stunden)
      * und löst ggf. Schimmel-Benachrichtigungen aus.
      */
     private function UpdateClimate()
@@ -2256,19 +2216,7 @@ class VentilationMoldGuard extends IPSModule
         $v['HumidityPeak'] = $peakActive;
         $v['CriticalDays7d'] = $critDays;
 
-        $today = date('Ymd', $now);
-        $energyToday = (float) ($c['energyToday'] ?? 0);
-        $energyEvent = (float) ($c['energyEvent'] ?? 0);
-        if (($c['energyDay'] ?? $today) != $today) {
-            $energyToday = 0.0;
-        }
-        if ($dt > 0 && ($c['power'] ?? 0) > 0) {
-            $kwh = (float) $c['power'] * $dt / 3600 / 1000;
-            $energyToday += $kwh;
-            $energyEvent += $kwh;
-        }
         if ($closure != self::CLOSURE_CLOSE && (int) ($c['closure'] ?? self::CLOSURE_CLOSE) == self::CLOSURE_CLOSE) {
-            $energyEvent = 0.0; // neue Lüftung beginnt
             // absolute Raumfeuchte beim Öffnen merken (Kriterium "Lüften fertig", berücksichtigt Raumgröße/Fenster automatisch)
             if (isset($v['IndoorAbsoluteHumidity'])) {
                 $c['absStart'] = $v['IndoorAbsoluteHumidity'];
@@ -2351,10 +2299,6 @@ class VentilationMoldGuard extends IPSModule
             'ts'          => $now,
             'critical'    => $critical,
             'buckets'     => $buckets,
-            'power'       => $v['HeatLossPower'] ?? 0,
-            'energyDay'   => $today,
-            'energyToday' => $energyToday,
-            'energyEvent' => $energyEvent,
             'closure'     => $closure,
             'risk'        => $risk ?? ($c['risk'] ?? self::RISK_NONE),
         ]);
@@ -2367,7 +2311,7 @@ class VentilationMoldGuard extends IPSModule
             'IndoorDewpoint', 'IndoorAbsoluteHumidity', 'IndoorSpecificHumidity',
             'OutsideDewpoint', 'OutsideAbsoluteHumidity', 'OutsideSpecificHumidity', 'HumidityDifference',
             'WallTemperature', 'WallSurfaceHumidity', 'TF60', 'TF70', 'TF80', 'MoldSafetyMargin',
-            'MaxIndoorHumidity', 'TemperatureFactor', 'RecommendedVentilationDuration', 'HeatLossPower',
+            'MaxIndoorHumidity', 'TemperatureFactor', 'RecommendedVentilationDuration',
         ];
         foreach ($floatIdents as $ident) {
             if (isset($v[$ident])) {
@@ -2398,10 +2342,6 @@ class VentilationMoldGuard extends IPSModule
         }
         if (isset($v['ReduceHumidityPossible'])) {
             $this->VMG_SetValueIfChanged('ReduceHumidityPossible', (bool) $v['ReduceHumidityPossible']);
-        }
-        if ($this->ReadPropertyBoolean('with_energy')) {
-            $this->VMG_SetValueIfChanged('HeatLossEnergyToday', round($energyToday, 2));
-            $this->VMG_SetValueIfChanged('HeatLossEnergyVentilation', round($energyEvent, 2));
         }
         if ($this->ReadPropertyBoolean('with_advice')) {
             $advice = $this->CalcVentilationAdvice($v, $closure, $triggerTime);
@@ -2932,7 +2872,7 @@ class VentilationMoldGuard extends IPSModule
                 'OutsideAbsoluteHumidity', 'OutsideSpecificHumidity', 'HumidityDifference', 'ReduceHumidityPossible',
             ]],
             'DummySensors' => ['Messwerte', 105, []], // Links auf die Sensoren (MaintainSensorLinks)
-            'DummyEnergy'  => ['Energie', 106, [
+            'DummyEnergy'  => ['Energie', 106, [ // Funktion entfernt (v1.5), nur zum Aufräumen bestehender Instanzen
                 'HeatLossPower', 'HeatLossEnergyVentilation', 'HeatLossEnergyToday',
             ]],
         ];
