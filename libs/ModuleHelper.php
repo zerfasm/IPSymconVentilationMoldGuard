@@ -89,18 +89,18 @@ trait VMGModuleHelper
 
     protected function VMG_GetValueFormattedByIdent(string $ident): string
     {
-        $id = @$this->GetIDForIdent($ident);
+        $id = $this->VarID($ident);
         return $id ? (string) GetValueFormatted($id) : '';
     }
 
     protected function VMG_SetValueIfChanged(string $ident, $value)
     {
-        $id = @$this->GetIDForIdent($ident);
+        $id = $this->VarID($ident); // auch Variablen in Dummy-Instanzen
         if ($id == false) {
             return;
         }
         if (GetValue($id) !== $value) {
-            $this->SetValue($ident, $value);
+            $this->VarSet($ident, $value);
         }
     }
 

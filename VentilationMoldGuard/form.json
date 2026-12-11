@@ -1077,7 +1077,7 @@
                 {
                     "type": "CheckBox",
                     "name": "group_variables",
-                    "caption": "Variablen in Gruppen (Ordner) anzeigen. Aus = alle Variablen wie bisher in einer Liste"
+                    "caption": "Variablen in Dummy-Instanzen gruppieren (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie). Aus = alle Variablen direkt an der Instanz"
                 }
             ]
         }

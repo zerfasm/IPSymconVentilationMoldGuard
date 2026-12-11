@@ -28,7 +28,7 @@ Weiterentwicklung von [VentilationMonitoring](https://github.com/demel42/IPSymco
 - **Lüftungen zählen:** Lüftungen heute, letzte Lüftung (Beginn und Dauer), Lüftungsdauer heute, „Heute ausreichend gelüftet“ (Reset um 0:00 Uhr)
 - **Erinnerungen:** „Fenster zu lange offen“ (Heizperiode) und „Lange nicht gelüftet“ (bei hoher Raumfeuchte), jeweils mit Ansage
 - **Protokoll** mit Uhrzeit und farbigen Kategorien (Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage, Fehler), einzeln abschaltbar, Fehler immer, Tagesbilanz um 0:00 Uhr
-- **Variablen in Ordnern** gruppiert (Links, Originale ausgeblendet), abschaltbar
+- **Variablen in Dummy-Instanzen** thematisch gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie), abschaltbar
 
 Alle Float-Variablen haben Profile mit **2 Nachkommastellen** (`VMG.*`).
 
@@ -218,7 +218,19 @@ Einstellungen im Bereich „Protokoll und Darstellung“.
 
 Laufende Messwerte werden bewusst nicht protokolliert (dafür ist das Archiv da); jede Meldung nennt die Werte zum Zeitpunkt des Ereignisses. Button „Protokoll leeren“ im selben Bereich.
 
-**Variablen in Gruppen (Ordner) anzeigen** (Standard an): Oben bleiben Fensterzustand, Sensorstatus, Lüftungsempfehlung, Schimmelrisiko und das Protokoll. Darunter legt das Modul Ordner an: Lüftung heute, Warnungen, Schimmelschutz (Wand), Feuchte & Taupunkt, Messwerte (die Sensor-Links), Energie, Steuerung. Ordner ohne Inhalt (z. B. Energie ausgeschaltet) entfallen. Die Variablen selbst müssen direkt unter der Instanz bleiben, sonst kann das Modul sie nicht mehr beschreiben. Die Ordner enthalten deshalb **Links**, die Originalvariablen werden ausgeblendet. IDs, Archiv und Skripte bleiben unverändert. Ausschalten entfernt die Ordner und blendet die Variablen wieder ein. Eigene Umbenennungen von Ordnern und Links bleiben erhalten.
+**Variablen in Dummy-Instanzen gruppieren** (Standard an): Direkt an der Instanz bleiben Schimmelrisiko, Lüftungsempfehlung, Fensterzustand, Sensorstatus und die Schalter „Lüftung überwachen“ und „Benachrichtigung aussetzen“ (damit Schaltbefehle, auch per Wochenplan, sicher beim Modul ankommen). Alle anderen Variablen legt das Modul in Dummy-Instanzen unter der Instanz:
+
+| Dummy-Instanz | Inhalt |
+| :-- | :-- |
+| Protokoll | Protokoll-Liste |
+| Lüftung heute | Lüftungen heute, letzte Lüftung (Beginn/Dauer), Lüftungsdauer heute, empfohlene Stoßlüftungsdauer, heute ausreichend gelüftet, Fenster geöffnet um |
+| Warnungen | Fenster zu lange offen, lange nicht gelüftet, Feuchtespitze, Langzeitwarnung Schimmel |
+| Schimmelschutz (Wand) | Wandtemperatur, Feuchte an der Wand, TF60/70/80, Sicherheitsabstand, max. Raumluftfeuchte, fRsi, Mindestwärmeschutz, kritische Stunden und Tage |
+| Feuchte & Taupunkt | Taupunkte, absolute und spezifische Feuchte innen/außen, Trocknungspotenzial, Entfeuchten möglich |
+| Messwerte | Links auf die vier Sensoren |
+| Energie | Lüftungswärmeverlust (nur wenn aktiviert) |
+
+Die Variablen **ziehen um** (keine Kopien, nichts ausgeblendet); ID, Archivdaten und eigene Skripte bleiben erhalten. Sollte Symcon das Verschieben einer Variable einmal verweigern, legt das Modul sie in der Dummy-Instanz neu an und übernimmt den aktuellen Wert (deren Archivdaten beginnen dann neu). Dummy-Instanzen ohne Inhalt entfallen. Namen der Dummy-Instanzen dürfen geändert werden. Ausschalten holt alle Variablen zurück direkt an die Instanz. Ordner und Links aus Version 1.3 werden beim Übernehmen automatisch entfernt.
 
 ### Lüftungen zählen und Erinnerungen
 

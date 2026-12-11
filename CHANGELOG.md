@@ -1,5 +1,10 @@
 # Versions-Historie
 
+- 1.4 (11.12.2026)
+  - Änderung: Variablen werden in Dummy-Instanzen gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz (Wand), Feuchte & Taupunkt, Messwerte, Energie) statt in Ordnern mit Links. Die Variablen ziehen um, nichts wird mehr ausgeblendet; IDs und Archivdaten bleiben erhalten
+  - Ordner, Links und ausgeblendete Variablen aus 1.3 werden beim Übernehmen automatisch aufgeräumt
+  - Schalter "Lüftung überwachen" und "Benachrichtigung aussetzen" bleiben direkt an der Instanz
+
 - 1.3 (09.12.2026)
   - Neu: Protokoll (Variable "Protokoll", HTML-Box) mit Uhrzeit und farbigen Kategorien Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage und Fehler; jede Kategorie einzeln abschaltbar, Fehler immer; Tagesbilanz um 0:00 Uhr ("heute nicht gelüftet" bei 0 Lüftungen); Auslöser bei Schaltungen (z. B. Wochenplan); Button "Protokoll leeren"
   - Neu: Variablen in Ordnern gruppiert (Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte, Energie, Steuerung) über Links, Originale ausgeblendet; abschaltbar
