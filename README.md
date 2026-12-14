@@ -27,6 +27,7 @@ Weiterentwicklung von [VentilationMonitoring](https://github.com/demel42/IPSymco
 - **Lüftungen zählen:** Lüftungen heute, letzte Lüftung (Beginn und Dauer), Lüftungsdauer heute, „Heute ausreichend gelüftet“ (Reset um 0:00 Uhr)
 - **Erinnerungen:** „Fenster zu lange offen“ (Heizperiode) und „Lange nicht gelüftet“ (bei hoher Raumfeuchte), jeweils mit Ansage
 - **Protokoll** mit Uhrzeit und farbigen Kategorien (Lüftung, Empfehlung, Warnung, Schimmel, Steuerung, Ansage, Fehler), einzeln abschaltbar, Fehler immer, Tagesbilanz um 0:00 Uhr
+- **Übersicht aller Räume** (eigene Instanz): Tabelle mit allen Räumen und optionales Tagesprotokoll
 - **Variablen in Dummy-Instanzen** thematisch gruppiert (Protokoll, Lüftung heute, Warnungen, Schimmelschutz, Feuchte & Taupunkt, Messwerte), abschaltbar
 
 Alle Float-Variablen haben Profile mit **2 Nachkommastellen** (`VMG.*`).
@@ -227,6 +228,16 @@ Laufende Messwerte werden bewusst nicht protokolliert (dafür ist das Archiv da)
 
 Die Variablen **ziehen um** (keine Kopien, nichts ausgeblendet); ID, Archivdaten und eigene Skripte bleiben erhalten. Sollte Symcon das Verschieben einer Variable einmal verweigern, legt das Modul sie in der Dummy-Instanz neu an und übernimmt den aktuellen Wert (deren Archivdaten beginnen dann neu). Dummy-Instanzen ohne Inhalt entfallen. Namen der Dummy-Instanzen dürfen geändert werden. Ausschalten holt alle Variablen zurück direkt an die Instanz. Ordner und Links aus Version 1.3 werden beim Übernehmen automatisch entfernt.
 
+### Übersicht aller Räume (eigenes Modul)
+
+Zweites Modul derselben Bibliothek: „Lüftung & Schimmelschutz – Übersicht aller Räume“. Einmal fürs ganze Haus anlegen (Instanz hinzufügen, nach „Übersicht“ suchen). Die Raum-Instanzen werden dabei nicht verändert.
+
+- **Variable „Übersicht“** (HTML-Box): eine Zeile je Raum mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko (farbig), Lüftungsempfehlung (farbig), Lüftungen heute und Lüftungsdauer heute. Ist eine Funktion im Raum aus, steht dort „–“. Inaktive Räume werden blass dargestellt.
+- **Räume:** Standard sind alle Instanzen „Lüftung & Schimmelschutz“ automatisch (neue Räume erscheinen von selbst). Alternativ Räume selbst auswählen.
+- **Name:** der „Raumname für Ansagen“ der Raum-Instanz, sonst ihr Instanzname.
+- **Sortierung:** nach Schimmelrisiko (kritischster Raum oben) oder nach Name. Aktualisierung jede Minute (einstellbar).
+- **Tagesprotokoll** (optional, Variable „Tagesprotokoll“): täglich um 23:59 Uhr, also vor dem Tagesreset der Räume, eine Zeile je Raum mit Lüftungen, Lüftungsdauer, höchstem Schimmelrisiko des Tages, kritischen Stunden (24 h) und „ausreichend gelüftet“. Aufbewahrung einstellbar (Standard 30 Tage), Button „Tagesprotokoll leeren“.
+
 ### Lüftungen zählen und Erinnerungen
 
 Nur wenn eine Fensterbedingung (offen oder gekippt) festgelegt ist. Einstellungen im Bereich „Lüftungen zählen und Erinnerungen“.
@@ -313,8 +324,10 @@ Unverändert zum Original: Parameter `instanceID`, `lower` (true/false), `save` 
 ## 9. Anhang
 
 ### GUIDs
+
 - Bibliothek: `{4600E161-58EE-46E7-A856-36DA93B00786}`
 - Modul VentilationMoldGuard: `{22E6B5EE-DC4D-422E-A292-6EC2AD9FAD5C}`
+- Modul VentilationMoldOverview (Übersicht aller Räume): `{AD91754F-9FF8-4496-84A1-5056B216DD80}`, Präfix VMGO
 
 ### Quellen
 - DIN 4108-2 (Mindestanforderungen an den Wärmeschutz), DIN 4108-8 (Vermeidung von Schimmelwachstum in Wohngebäuden), DIN EN ISO 13788, DIN EN ISO 6946

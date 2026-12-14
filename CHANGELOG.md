@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 1.6 (14.12.2026)
+  - Neu: Modul "Übersicht aller Räume" (eigene Instanz): Tabelle mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko, Lüftungsempfehlung, Lüftungen und Lüftungsdauer heute für alle Räume; optional Tagesprotokoll um 23:59 Uhr
+
 - 1.5 (11.12.2026)
   - Entfernt: Lüftungswärmeverlust (Leistung, Energie je Lüftung und Tag) samt Eingaben Raumfläche, Raumhöhe und Luftwechsel. Vorhandene Variablen und die Dummy-Instanz "Energie" werden beim Übernehmen gelöscht
 
