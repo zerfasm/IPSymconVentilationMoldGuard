@@ -1,5 +1,8 @@
 # Versions-Historie
 
+- 1.6.1 (14.12.2026)
+  - Übersicht: neue Darstellung "Kompakt" (Standard) für schmale Kacheln; Tabelle bei wenig Platz horizontal scrollbar statt abgeschnitten
+
 - 1.6 (14.12.2026)
   - Neu: Modul "Übersicht aller Räume" (eigene Instanz): Tabelle mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko, Lüftungsempfehlung, Lüftungen und Lüftungsdauer heute für alle Räume; optional Tagesprotokoll um 23:59 Uhr
 

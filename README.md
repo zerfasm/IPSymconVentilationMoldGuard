@@ -234,7 +234,8 @@ Zweites Modul derselben Bibliothek: „Lüftung & Schimmelschutz – Übersicht 
 
 - **Variable „Übersicht“** (HTML-Box): eine Zeile je Raum mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko (farbig), Lüftungsempfehlung (farbig), Lüftungen heute und Lüftungsdauer heute. Ist eine Funktion im Raum aus, steht dort „–“. Inaktive Räume werden blass dargestellt.
 - **Räume:** Standard sind alle Instanzen „Lüftung & Schimmelschutz“ automatisch (neue Räume erscheinen von selbst). Alternativ Räume selbst auswählen.
-- **Name:** der „Raumname für Ansagen“ der Raum-Instanz, sonst ihr Instanzname.
+- **Name:** der „Raumname für Ansagen“ der Raum-Instanz, ist er leer, ihr Instanzname.
+- **Darstellung:** „Kompakt“ (Standard, je Raum zwei Zeilen, passt in schmale Kacheln) oder „Tabelle“ (eine Spalte je Wert, für breite Ansichten; bei wenig Platz horizontal scrollbar).
 - **Sortierung:** nach Schimmelrisiko (kritischster Raum oben) oder nach Name. Aktualisierung jede Minute (einstellbar).
 - **Tagesprotokoll** (optional, Variable „Tagesprotokoll“): täglich um 23:59 Uhr, also vor dem Tagesreset der Räume, eine Zeile je Raum mit Lüftungen, Lüftungsdauer, höchstem Schimmelrisiko des Tages, kritischen Stunden (24 h) und „ausreichend gelüftet“. Aufbewahrung einstellbar (Standard 30 Tage), Button „Tagesprotokoll leeren“.
 

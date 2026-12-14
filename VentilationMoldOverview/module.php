@@ -21,6 +21,7 @@ class VentilationMoldOverview extends IPSModule
         $this->RegisterPropertyBoolean('auto_rooms', true);
         $this->RegisterPropertyString('rooms', json_encode([]));
         $this->RegisterPropertyBoolean('sort_by_risk', true);
+        $this->RegisterPropertyInteger('layout', 0); // 0 = kompakt (je Raum zwei Zeilen, passt in schmale Kacheln), 1 = Tabelle
         $this->RegisterPropertyInteger('update_interval', 1);
         $this->RegisterPropertyBoolean('with_daily_log', false);
         $this->RegisterPropertyInteger('daily_days', 30);
@@ -135,6 +136,7 @@ class VentilationMoldOverview extends IPSModule
         return ($id >= 10000 && IPS_VariableExists($id)) ? (float) GetValue($id) : null;
     }
 
+    /** Anzeigename: "Raumname für Ansagen" der Raum-Instanz, sonst ihr Instanzname */
     private function RoomName(int $inst): string
     {
         $room = trim((string) @IPS_GetProperty($inst, 'tts_room'));
@@ -238,14 +240,29 @@ class VentilationMoldOverview extends IPSModule
 
         if ($rooms == []) {
             $html = '<div style="padding:6px 8px;opacity:0.6">Keine Instanz „Lüftung &amp; Schimmelschutz“ gefunden</div>';
+        } elseif ($this->ReadPropertyInteger('layout') == 0) {
+            $html = '';
+            foreach ($rooms as $r) {
+                $vent = $r['count'] === null ? '' : ' · Lüftungen ' . $r['count'] . ' × / ' . $this->Num($r['minutes'], 0, ' min');
+                $html .= '<div style="padding:6px 8px;border-top:1px solid rgba(128,128,128,0.25)' . ($r['active'] ? '' : ';opacity:0.5') . '">'
+                    . '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">'
+                    . '<span style="font-weight:600;margin-right:auto">' . htmlspecialchars($r['name']) . ($r['active'] ? '' : ' (inaktiv)') . '</span>'
+                    . ($r['riskText'] === null ? '' : $this->Badge('Schimmel: ' . $r['riskText'], $this->RiskColor($r['risk'])))
+                    . ($r['adviceText'] === null ? '' : $this->Badge($r['adviceText'], $this->AdviceColor($r['advice'])))
+                    . '</div><div style="font-size:0.85em;opacity:0.8;margin-top:2px">'
+                    . $this->Num($r['ti'], 1, ' °C') . ' · ' . $this->Num($r['rh'], 0, ' %')
+                    . ($r['wall'] === null ? '' : ' · Wand ' . $this->Num($r['wall'], 1, ' °C') . ' · TF70 ' . $this->Num($r['tf70'], 1, ' °C') . ' · TF80 ' . $this->Num($r['tf80'], 1, ' °C'))
+                    . $vent . '</div></div>';
+            }
+            $html .= '<div style="padding:4px 8px;font-size:0.8em;opacity:0.6">Stand ' . date('d.m.Y H:i') . '</div>';
         } else {
-            $th = 'padding:5px 8px;text-align:right;white-space:nowrap;opacity:0.75;font-weight:600';
-            $td = 'padding:5px 8px;text-align:right;white-space:nowrap;border-top:1px solid rgba(128,128,128,0.25)';
-            $html = '<table style="width:100%;border-collapse:collapse;font-size:0.9em"><tr>'
-                . '<th style="' . $th . ';text-align:left">Raum</th><th style="' . $th . '">Raumtemp.</th><th style="' . $th . '">Raumfeuchte</th>'
-                . '<th style="' . $th . '">Wandtemp.</th><th style="' . $th . '">TF70</th><th style="' . $th . '">TF80</th>'
-                . '<th style="' . $th . ';text-align:center">Schimmelrisiko</th><th style="' . $th . ';text-align:center">Lüftungsempfehlung</th>'
-                . '<th style="' . $th . '">Lüftungen heute</th><th style="' . $th . '">Lüftungsdauer heute</th></tr>';
+            $th = 'padding:5px 6px;text-align:right;vertical-align:bottom;opacity:0.75;font-weight:600';
+            $td = 'padding:5px 6px;text-align:right;white-space:nowrap;border-top:1px solid rgba(128,128,128,0.25)';
+            $html = '<div style="overflow-x:auto;width:100%"><table style="width:100%;border-collapse:collapse;font-size:0.85em"><tr>'
+                . '<th style="' . $th . ';text-align:left">Raum</th><th style="' . $th . '">Raum-<br>temp.</th><th style="' . $th . '">Raum-<br>feuchte</th>'
+                . '<th style="' . $th . '">Wand-<br>temp.</th><th style="' . $th . '">TF70</th><th style="' . $th . '">TF80</th>'
+                . '<th style="' . $th . ';text-align:center">Schimmel-<br>risiko</th><th style="' . $th . ';text-align:center">Lüftungs-<br>empfehlung</th>'
+                . '<th style="' . $th . '">Lüftungen<br>heute</th><th style="' . $th . '">Lüftungsdauer<br>heute</th></tr>';
             foreach ($rooms as $r) {
                 $rowStyle = $r['active'] ? '' : ' style="opacity:0.5"';
                 $html .= '<tr' . $rowStyle . '>'
@@ -261,7 +278,7 @@ class VentilationMoldOverview extends IPSModule
                     . '<td style="' . $td . '">' . $this->Num($r['minutes'], 0, ' min') . '</td>'
                     . '</tr>';
             }
-            $html .= '</table><div style="padding:4px 8px;font-size:0.8em;opacity:0.6">Stand ' . date('d.m.Y H:i') . '</div>';
+            $html .= '</table></div><div style="padding:4px 8px;font-size:0.8em;opacity:0.6">Stand ' . date('d.m.Y H:i') . '</div>';
         }
         $this->SetValueIfChanged('Overview', $html);
     }
@@ -328,9 +345,9 @@ class VentilationMoldOverview extends IPSModule
             $this->SetValueIfChanged('DailyLog', '<div style="padding:6px 8px;opacity:0.6">Noch keine Einträge (Eintrag täglich um 23:59 Uhr)</div>');
             return;
         }
-        $th = 'padding:5px 8px;text-align:right;white-space:nowrap;opacity:0.75;font-weight:600';
-        $td = 'padding:5px 8px;text-align:right;white-space:nowrap;border-top:1px solid rgba(128,128,128,0.25)';
-        $html = '<table style="width:100%;border-collapse:collapse;font-size:0.9em"><tr>'
+        $th = 'padding:5px 6px;text-align:right;vertical-align:bottom;opacity:0.75;font-weight:600';
+        $td = 'padding:5px 6px;text-align:right;white-space:nowrap;border-top:1px solid rgba(128,128,128,0.25)';
+        $html = '<div style="overflow-x:auto;width:100%"><table style="width:100%;border-collapse:collapse;font-size:0.85em"><tr>'
             . '<th style="' . $th . ';text-align:left">Tag</th><th style="' . $th . ';text-align:left">Raum</th><th style="' . $th . '">Lüftungen</th>'
             . '<th style="' . $th . '">Dauer</th><th style="' . $th . ';text-align:center">höchstes Risiko</th><th style="' . $th . '">krit. Stunden</th>'
             . '<th style="' . $th . ';text-align:center">ausreichend gelüftet</th></tr>';
@@ -344,7 +361,7 @@ class VentilationMoldOverview extends IPSModule
                 . '<td style="' . $td . '">' . $this->Num($e['crit'] === null ? null : (float) $e['crit'], 1, ' h') . '</td>'
                 . '<td style="' . $td . ';text-align:center">' . $this->Badge($e['statusText'], $this->StatusColor($e['status'])) . '</td></tr>';
         }
-        $html .= '</table>';
+        $html .= '</table></div>';
         $this->SetValueIfChanged('DailyLog', $html);
     }
 

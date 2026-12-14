@@ -33,6 +33,21 @@
             "caption": "Nach Schimmelrisiko sortieren, kritischster Raum oben (aus = nach Name)"
         },
         {
+            "type": "Select",
+            "name": "layout",
+            "caption": "Darstellung",
+            "options": [
+                {
+                    "caption": "Kompakt (je Raum zwei Zeilen, passt in schmale Kacheln)",
+                    "value": 0
+                },
+                {
+                    "caption": "Tabelle (eine Spalte je Wert, für breite Ansicht)",
+                    "value": 1
+                }
+            ]
+        },
+        {
             "type": "NumberSpinner",
             "name": "update_interval",
             "caption": "Aktualisierung alle",
