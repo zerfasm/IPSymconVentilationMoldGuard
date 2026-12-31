@@ -95,6 +95,7 @@ class VentilationMoldGuard extends IPSModule
     public const RISK_HYSTERESIS = 2.0;
 
     private const SEMAPHORE_TIMEOUT = 5000;
+    private const ANNOUNCE_LOCK = 60; // s, Sperre gegen direkt wiederholte gleiche Ansagen
 
     private $SemaphoreID;
 
@@ -1735,13 +1736,24 @@ class VentilationMoldGuard extends IPSModule
         return $ok;
     }
 
-    /** Ansagen und Benachrichtigung "Lüften fertig" bzw. "Lüften dringend" (nur bei Zustandswechsel) */
+    /**
+     * Ansagen und Benachrichtigung "Lüften fertig" bzw. "Lüften dringend" (nur bei Zustandswechsel).
+     * Mehrere Berechnungen können gleichzeitig laufen und eine Ansage dauert einige Sekunden. Deshalb wird
+     * unter Semaphore entschieden und der Zustand gespeichert, gesprochen wird erst danach.
+     */
     private function HandleAnnouncements(int $advice, array $v, int $closure, int $triggerTime, bool $suspended)
     {
+        if (IPS_SemaphoreEnter($this->SemaphoreID . '_announce', self::SEMAPHORE_TIMEOUT) == false) {
+            $this->SendDebug(__FUNCTION__, 'unable to lock semaphore', 0);
+            return; // Zustand unverändert, die nächste Berechnung holt die Ansage nach
+        }
+
         $a = $this->GetJsonAttribute('announce');
         $last = (int) ($a['advice'] ?? -1);
         $now = time();
         $hasEcho = $this->GetJsonProperty('tts_devices') != [];
+        $notify = false;
+        $speak = [];
 
         if ($advice == self::ADVICE_CLOSE && $closure != self::CLOSURE_CLOSE) {
             $first = $last != self::ADVICE_CLOSE;
@@ -1750,26 +1762,40 @@ class VentilationMoldGuard extends IPSModule
             $count = (int) ($a['count'] ?? 0);
             $due = $first || ($repeatMin > 0 && $count < $maxCount && $now - (int) ($a['ts'] ?? 0) >= $repeatMin * 60);
             if ($due && $suspended == false) {
-                if ($first) {
-                    $this->RunNotification($this->BuildNotification('VentilationDone'));
+                if ($first && $now - (int) ($a['doneTs'] ?? 0) < self::ANNOUNCE_LOCK) {
+                    // Empfehlung kurz hin und her gewechselt: gerade erst angesagt, nicht erneut
+                    $a['count'] = 1;
+                } else {
+                    $notify = $first;
+                    if ($hasEcho && $this->ReadPropertyBoolean('tts_on_done')) {
+                        $speak[] = $this->BuildSpeechText($this->ReadPropertyString('tts_text_done'), $v, $triggerTime);
+                    }
+                    $a['count'] = $first ? 1 : $count + 1;
+                    $a['ts'] = $now;
+                    $a['doneTs'] = $now;
                 }
-                if ($hasEcho && $this->ReadPropertyBoolean('tts_on_done')) {
-                    $this->Speak($this->BuildSpeechText($this->ReadPropertyString('tts_text_done'), $v, $triggerTime));
-                }
-                $a['count'] = $first ? 1 : $count + 1;
-                $a['ts'] = $now;
             }
         } else {
             $a['count'] = 0;
         }
 
         if ($advice == self::ADVICE_URGENT && $last != self::ADVICE_URGENT && $suspended == false
-            && $hasEcho && $this->ReadPropertyBoolean('tts_on_urgent')) {
-            $this->Speak($this->BuildSpeechText($this->ReadPropertyString('tts_text_urgent'), $v, $triggerTime));
+            && $hasEcho && $this->ReadPropertyBoolean('tts_on_urgent')
+            && $now - (int) ($a['urgentTs'] ?? 0) >= self::ANNOUNCE_LOCK) {
+            $speak[] = $this->BuildSpeechText($this->ReadPropertyString('tts_text_urgent'), $v, $triggerTime);
+            $a['urgentTs'] = $now;
         }
 
         $a['advice'] = $advice;
         $this->WriteAttributeString('announce', json_encode($a));
+        IPS_SemaphoreLeave($this->SemaphoreID . '_announce');
+
+        if ($notify) {
+            $this->RunNotification($this->BuildNotification('VentilationDone'));
+        }
+        foreach ($speak as $text) {
+            $this->Speak($text);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------------
