@@ -235,7 +235,7 @@ Zweites Modul derselben Bibliothek: „Lüftung & Schimmelschutz – Übersicht 
 - **Variable „Übersicht“** (HTML-Box): eine Zeile je Raum mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko (farbig), Lüftungsempfehlung (farbig), Lüftungen heute und Lüftungsdauer heute. Ist eine Funktion im Raum aus, steht dort „–“. Inaktive Räume werden blass dargestellt.
 - **Räume:** Standard sind alle Instanzen „Lüftung & Schimmelschutz“ automatisch (neue Räume erscheinen von selbst). Alternativ Räume selbst auswählen.
 - **Name:** der „Raumname für Ansagen“ der Raum-Instanz, ist er leer, ihr Instanzname.
-- **Darstellung:** „Kompakt“ (Standard, je Raum zwei Zeilen, passt in schmale Kacheln) oder „Tabelle“ (eine Spalte je Wert, für breite Ansichten; bei wenig Platz horizontal scrollbar).
+- **Darstellung:** Tabelle, alle Spalten linksbündig. Ist die Kachel zu schmal, lässt sich die Tabelle seitlich scrollen.
 - **Sortierung:** nach Schimmelrisiko (kritischster Raum oben) oder nach Name. Aktualisierung jede Minute (einstellbar).
 - **Tagesprotokoll** (optional, Variable „Tagesprotokoll“): täglich um 23:59 Uhr, also vor dem Tagesreset der Räume, eine Zeile je Raum mit Lüftungen, Lüftungsdauer, höchstem Schimmelrisiko des Tages, kritischen Stunden (24 h) und „ausreichend gelüftet“. Aufbewahrung einstellbar (Standard 30 Tage), Button „Tagesprotokoll leeren“.
 
@@ -265,6 +265,7 @@ Voraussetzung ist das Modul **Echo Remote** aus dem Module Store mit eingerichte
 - **Ansage „Lange nicht gelüftet“** (Standard an): `Im Raum {room} wurde seit {hours} Stunden nicht gelüftet. Die Luftfeuchte beträgt {humidity} Prozent.`
 - **Platzhalter:** `{room}` (Raumname, leer = Instanzname), `{humidity}` (Raumfeuchte %), `{wallhumidity}` (Wandfeuchte %), `{temperature}` (°C), `{minutes}` (Fenster offen seit Minuten), `{hours}` (Stunden seit der letzten Lüftung, nur bei „Lange nicht gelüftet“).
 - **Ruhezeit:** Standard 22:00 bis 07:00 Uhr keine Ansagen.
+- **Schutz vor Mehrfachansagen:** „Lüften fertig“ und „Lüften dringend“ werden je Raum frühestens nach 60 Sekunden erneut ausgelöst, auch wenn mehrere Messwerte gleichzeitig eintreffen.
 - Die Variable „Benachrichtigung aussetzen“ unterdrückt auch die Ansagen. Mit „Testansage (Alexa)“ im Aktionsbereich lässt sich die Ausgabe prüfen (ignoriert die Ruhezeit).
 - Zusätzlich wird das Benachrichtigungs-Script mit dem Grund `VentilationDone` aufgerufen.
 

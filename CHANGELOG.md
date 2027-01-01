@@ -1,7 +1,10 @@
 # Versions-Historie
 
+- 1.6.2 (31.12.2026)
+  - Behoben: Ansagen „Lüften fertig“ (samt Benachrichtigung) und „Lüften dringend“ konnten 2- bis 3-mal direkt hintereinander kommen, wenn mehrere Messwerte fast gleichzeitig eintrafen. Dieselbe Ansage wird im selben Raum jetzt frühestens nach 60 Sekunden erneut ausgelöst; die eingestellte Wiederholung bleibt unverändert
+
 - 1.6.1 (14.12.2026)
-  - Übersicht: neue Darstellung "Kompakt" (Standard) für schmale Kacheln; Tabelle bei wenig Platz horizontal scrollbar statt abgeschnitten
+  - Übersicht: Tabelle wie in 1.6, alle Spalten linksbündig; bei wenig Platz seitlich scrollbar statt abgeschnitten
 
 - 1.6 (14.12.2026)
   - Neu: Modul "Übersicht aller Räume" (eigene Instanz): Tabelle mit Raumtemperatur, Raumfeuchte, Wandtemperatur, TF70, TF80, Schimmelrisiko, Lüftungsempfehlung, Lüftungen und Lüftungsdauer heute für alle Räume; optional Tagesprotokoll um 23:59 Uhr
